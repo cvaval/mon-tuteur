@@ -109,7 +109,8 @@ button { font-family: inherit; color: inherit; }
 .visuel .operation { font-size: 72px; font-weight: 900; letter-spacing: 4px; }
 .visuel svg { max-width: min(80vw, 420px); max-height: 38vh; height: auto; }
 .visuel svg:not([width]) { width: min(80vw, 360px); }
-.visuel .drapeau svg { width: min(80vw, 380px); border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+/* Drapeaux : même cadre pour tous, image entière et centrée quelle que soit sa forme (5:3, 3:2, 2:1…) */
+.visuel .drapeau svg { display: block; width: min(80vw, 440px); height: min(52vw, 280px); max-height: 36vh; filter: drop-shadow(0 2px 6px rgba(0,0,0,.3)); }
 
 .choix-liste { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; width: 100%; }
 .choix {
@@ -120,7 +121,12 @@ button { font-family: inherit; color: inherit; }
 .choix .em { font-size: 58px; line-height: 1; }
 .choix .tx { font-size: 26px; }
 .choix svg { width: 130px; height: auto; }
-.choix.drap svg { width: 150px; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.choix.drap { width: clamp(140px, 40vw, 300px); height: clamp(100px, 27vw, 200px); padding: 12px; }
+.choix.drap > span { display: flex; width: 100%; height: 100%; }
+.choix.drap svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 3px rgba(0,0,0,.35)); }
+.choix.img { width: clamp(120px, 20vw, 190px); height: clamp(120px, 20vw, 190px); padding: 10px; }
+.choix.img > span { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; }
+.choix.img svg { width: 100%; height: 100%; }
 .choix.choisi { border-color: var(--bleu); transform: scale(1.05); background: #e6efff; }
 .choix.juste { border-color: var(--vert); background: var(--vert-clair); }
 .choix.faux { border-color: var(--corail); background: var(--corail-clair); opacity: .6; }
@@ -176,7 +182,8 @@ button { font-family: inherit; color: inherit; }
 .carte-paire { aspect-ratio: 1; border: none; border-radius: 16px; background: var(--violet); color: #fff; font-size: 44px; cursor: pointer; box-shadow: var(--ombre); display: flex; align-items: center; justify-content: center; padding: 6px; }
 .carte-paire.ouverte, .carte-paire.trouvee { background: var(--carte); color: var(--texte); }
 .carte-paire.trouvee { box-shadow: inset 0 0 0 4px var(--vert); }
-.carte-paire svg { width: 100%; height: auto; }
+.carte-paire > span { display: flex; width: 100%; height: 100%; }
+.carte-paire svg { width: 100%; height: 100%; }
 .carte-paire .mot { font-size: 18px; font-weight: 900; }
 
 /* tracé */
@@ -235,7 +242,7 @@ button.empl.vide:active { transform: scale(.94); }
 .autocollant { background: var(--carte); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 10px; text-align: center; font-size: 56px; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: none; cursor: pointer; }
 .autocollant small { font-size: 14px; font-weight: 800; }
 .autocollant.verrou { filter: grayscale(1); opacity: .35; }
-.autocollant svg { width: 90px; border-radius: 3px; }
+.autocollant svg { width: 96px; height: 64px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
 
 /* ---------- Hymne ---------- */
 .hymne-vers { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 680px; }
@@ -313,6 +320,8 @@ button.empl.vide:active { transform: scale(.94); }
   .tuile { min-height: 84px; } .tuile .ico { font-size: 32px; }
   .mascotte { width: 70px; height: 70px; }
   .lecon .equation { font-size: 34px; } .lecon .trou { min-width: 54px; height: 54px; } .lecon .recit { font-size: 19px; }
+  .choix.drap { width: 130px; height: 90px; padding: 8px; } .choix.img { width: 100px; height: 100px; }
+  .visuel .drapeau svg { height: 32vh; width: 54vh; }
   .empl { width: 44px; height: 44px; font-size: 26px; }
 }
 

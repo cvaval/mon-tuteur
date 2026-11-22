@@ -335,7 +335,7 @@
     var boutons = [], sel = null;
     ordreAff.forEach(function (i) {
       var c = q.choix[i];
-      var b = el("button", { class: "choix" + (c.drapeau ? " drap" : ""), "aria-label": c.aria || c.dire || c.texte || ("choix " + (i + 1)), onclick: function () {
+      var b = el("button", { class: "choix" + (c.drapeau ? " drap" : "") + (c.svg && !c.drapeau && !c.texte ? " img" : ""), "aria-label": c.aria || c.dire || c.texte || ("choix " + (i + 1)), onclick: function () {
         if (b.classList.contains("elimine")) return;
         boutons.forEach(function (x) { x.classList.remove("choisi"); });
         b.classList.add("choisi"); sel = i;
