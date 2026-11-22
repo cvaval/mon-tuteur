@@ -152,6 +152,7 @@
         valider: valider, retour: retour, btnOk: btnOk, btnEff: btnEff, act: act,
         reussir: function (ess) { if (!enVie() || termine) return; essais = ess || 1; succes(); },
         echouer: function () { if (!enVie() || termine) return; essais = 3; echec(); },
+        repondre: function (juste) { if (!enVie() || termine) return; essais++; if (juste) succes(); else erreur(); },
         activite: function () { relancerInactivite(); }
       });
       btnEff.classList.toggle("cache", !ctrl.effacer);

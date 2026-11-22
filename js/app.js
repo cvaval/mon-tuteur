@@ -24,7 +24,11 @@
 
   MT.demarrer = function (act, opts) {
     opts = opts || {};
-    if (act.ecran) { MT.ecranHymne(opts.onFin || function () { MT.ouvrirMatiere(act.matiere); }); return; }
+    if (act.ecran) {
+      var retourEcran = opts.onFin || function () { MT.ouvrirMatiere(act.matiere); };
+      if (act.ecran === "carte") MT.ecranCarte(retourEcran); else MT.ecranHymne(retourEcran);
+      return;
+    }
     // 1re fois : proposer l'explication imagée avant de s'entraîner
     if (act.lecon && !opts.sansLecon && !opts.parcours && !(MT.etat.leconsVues || {})[act.lecon]) {
       opts.sansLecon = true;

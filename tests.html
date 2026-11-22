@@ -29,6 +29,7 @@
   <script src="data/hymne.js"></script>
   <script src="data/anglais.js"></script>
   <script src="data/drapeaux.js"></script>
+  <script src="data/carte-monde.js"></script>
   <script src="js/outils.js"></script>
   <script src="js/stockage.js"></script>
   <script src="js/audio.js"></script>
@@ -39,6 +40,7 @@
   <script src="js/voix.js"></script>
   <script src="js/hymne.js"></script>
   <script src="js/lecons.js"></script>
+  <script src="js/carte.js"></script>
 <script>
 (function () {
   "use strict";
@@ -340,6 +342,49 @@
   app2.querySelector(".btn-rond").click();
   var ouiQuitter = document.querySelector(".modale-fond .btn-corail"); ouiQuitter.click();
   MT.vider(app2).appendChild(document.createTextNode("ECRAN-ACCUEIL"));
+
+  /* ---------- 12. Carte du monde ---------- */
+  groupe("12. Carte du monde");
+  var CM = MT_DATA.carte;
+  test("Carte présente", !!CM);
+  if (CM) {
+    var clic = CM.pays.filter(function (p) { return !p.gris; });
+    test("Au moins 230 pays cliquables (" + clic.length + ")", clic.length >= 230);
+    var incomplets = clic.filter(function (p) { return !p.id || !/^[A-Z]{2}$/.test(p.a2) || !p.fr || !/^M/.test(p.d); }).map(function (p) { return p.id; });
+    erreursListe("Chaque pays cliquable a id, a2, fr et un tracé", incomplets);
+    var codesConnus = MT_DATA.drapeaux.map(function (d) { return d.id; });
+    var absents = codesConnus.filter(function (id) { return !CM.pays.some(function (p) { return p.drapeau === id && !p.gris; }); });
+    erreursListe("Les 30 pays de « Mes drapeaux » sont sur la carte et cliquables", absents);
+    var ht = MT.paysParCode("HT"), cv = CM.vues.caraibe;
+    test("Haïti est bien dans la Caraïbe", ht && ht.cx > cv[0] && ht.cx < cv[0] + cv[2] && ht.cy > cv[1] && ht.cy < cv[1] + cv[3]);
+    test("Voisins de couleurs différentes (Haïti / Rép. dominicaine, États-Unis / Canada / Mexique)",
+      MT.paysParCode("HT").c !== MT.paysParCode("DO").c && MT.paysParCode("US").c !== MT.paysParCode("CA").c && MT.paysParCode("US").c !== MT.paysParCode("MX").c);
+    test("Émojis drapeaux : HT → 🇭🇹, FR → 🇫🇷", MT.emojiDrapeau("HT") === "🇭🇹" && MT.emojiDrapeau("FR") === "🇫🇷" && MT.emojiDrapeau("") === "");
+    // Toucher un pays met la fiche à jour
+    MT.ecranCarte(function () {});
+    var app3 = document.getElementById("app");
+    var pathFr = app3.querySelector('path[aria-label="France"]'); pathFr.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    test("Toucher la France affiche « France » et son drapeau", app3.querySelector(".fiche-nom").textContent === "France" && !!app3.querySelector(".fiche-drapeau svg, .fiche-drapeau-svg svg"));
+    var pathKe = app3.querySelector('path[aria-label="Kenya"]'); pathKe.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    var emo = app3.querySelector(".fiche-drapeau-emoji");
+    test("Pays sans drapeau dessiné (Kenya) : émoji, ou nom seul si l'appareil ne sait pas l'afficher",
+      app3.querySelector(".fiche-nom").textContent === "Kenya" && (MT.emojisDrapeauxDisponibles() ? emo && emo.textContent === "🇰🇪" : !emo));
+    // Jeu « Où est ce pays ? »
+    MT.etat.stats = {};
+    var jeu = MT_DATA.activites.filter(function (a) { return a.id === "geo-ou-est"; })[0];
+    var qj = jeu.generer(1, 5).filter(function (q) { return q.reponse === "CU"; })[0];
+    MT.lancerActivite(jeu, { questions: [qj], onQuitter: function () {} });
+    app3.querySelector('path[aria-label="Jamaïque"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    test("Jeu : un mauvais pays est refusé (« Essaie encore »)", /Essaie encore/.test(app3.querySelector(".retour").textContent));
+    app3.querySelector('path[aria-label="Cuba"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    test("Jeu : le bon pays est accepté", /Bravo|Super|juste|bien|Magnifique|fort|Génial|Excellent|champion|joué|ça/i.test(app3.querySelector(".retour").textContent) && MT.etat.stats["geo-ou-est"].ok === 1);
+    var q3 = jeu.generer(1, 5).filter(function (q) { return q.reponse === "CU"; })[0];
+    MT.lancerActivite(jeu, { questions: [q3], onQuitter: function () {} });
+    ["Jamaïque", "Bahamas", "Haïti"].forEach(function (n) { var x = app3.querySelector('path[aria-label="' + n + '"]'); x.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+    test("Jeu : à la 3e erreur, la solution est montrée", /Cuba/.test(app3.querySelector(".retour").textContent) && app3.querySelector('path[aria-label="Cuba"]').classList.contains("choisi"));
+    MT._seance = (MT._seance || 0) + 1; // arrête les exercices de test encore en cours
+    MT.vider(app3).appendChild(document.createTextNode("ECRAN-ACCUEIL"));
+  }
 
   /* ---------- 9. Module vocal (faux moteur) ---------- */
   groupe("9. Reconnaissance vocale (faux moteur de test)");

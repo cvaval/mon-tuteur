@@ -229,6 +229,43 @@ button.empl.vide:active { transform: scale(.94); }
   .bande .case-n { min-width: 36px; height: 54px; font-size: 20px; padding: 0; }
 }
 
+/* ---------- Carte du monde ---------- */
+.ecran-carte .barre-haut { grid-template-columns: 72px 1fr 72px; }
+.titre-carte { margin: 0; text-align: center; font-size: 26px; }
+.zoom-barre { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+.zoom-btn { font-size: 19px; min-height: 56px; padding: 8px 16px; }
+.zoom-btn.actif { background: var(--violet); color: #fff; }
+.carte-mer { width: 100%; background: radial-gradient(ellipse at 50% 40%, #bfe4f7, #8cc8ea); border-radius: var(--rayon); overflow: hidden; box-shadow: inset 0 0 0 3px rgba(255,255,255,.6); touch-action: manipulation; }
+.carte-svg { display: block; width: 100%; height: auto; aspect-ratio: 960 / 500; max-height: 56vh; }
+.carte-pays { stroke: #fff; stroke-width: var(--trait, 0.6); stroke-linejoin: round; cursor: pointer; }
+.carte-pays.pale { opacity: .35; }
+.carte-pays.choisi { stroke: #22213a; stroke-width: calc(var(--trait, 0.6) * 2.4); }
+.carte-pays:focus-visible { outline: none; stroke: var(--bleu); stroke-width: calc(var(--trait, 0.6) * 3); }
+.carte-pays.clignote { animation: clignoteCarte .5s ease 4; }
+.carte-inactif { fill: #d9d6e4; stroke: #fff; stroke-width: var(--trait, 0.6); }
+.carte-cible { fill: transparent; cursor: pointer; }
+.carte-ici { pointer-events: none; }
+@keyframes clignoteCarte { 50% { fill: #ffffff; } }
+.fiche-pays { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; background: var(--carte); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 12px 16px; margin-top: 12px; }
+.fiche-drapeau { width: 150px; height: 100px; display: flex; align-items: center; justify-content: center; }
+.fiche-drapeau.vide { width: 0; }
+.fiche-drapeau.petit { width: 120px; height: 80px; margin: 6px auto 0; }
+.fiche-drapeau-svg { display: flex; width: 100%; height: 100%; }
+.fiche-drapeau-svg svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 3px rgba(0,0,0,.35)); }
+.fiche-drapeau-emoji { font-size: 96px; line-height: 1; }
+.fiche-nom { margin: 0; font-size: 34px; font-weight: 900; }
+.fiche-aide { margin: 2px 0 0; color: var(--texte-doux); font-weight: 700; }
+.carte-jeu .carte-svg { max-height: 56vh; }
+@media (max-width: 500px) {
+  .fiche-pays { grid-template-columns: auto 1fr; } .fiche-pays .ecoute { grid-column: 1 / -1; width: 100%; border-radius: 16px; }
+  .fiche-drapeau { width: 96px; height: 64px; } .fiche-drapeau-emoji { font-size: 60px; } .fiche-nom { font-size: 26px; }
+  .zoom-btn { font-size: 16px; min-height: 50px; padding: 6px 10px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .carte-svg { max-height: 52vh; } .fiche-pays { margin-top: 6px; padding: 6px 12px; } .fiche-drapeau { width: 90px; height: 60px; } .fiche-drapeau-emoji { font-size: 54px; } .fiche-nom { font-size: 24px; }
+  .zoom-barre { margin: 4px 0; } .zoom-btn { min-height: 44px; font-size: 15px; }
+}
+
 /* ---------- Fin d'activité ---------- */
 .fin { text-align: center; align-items: center; justify-content: center; gap: 16px; }
 .fin .gros { font-size: 90px; }

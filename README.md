@@ -65,6 +65,25 @@ Dans **Maths**, la première carte **💡 Je comprends** ouvre une explication i
 
 Le bouton « Suivant » ne s'allume que quand l'étape est réussie. La première fois que l'enfant ouvre *Additions à trou*, l'application lui propose l'explication (💡) ou de jouer tout de suite (▶). Après une partie à moins de 80 % de réussite, le bouton « 💡 Revoir l'explication » apparaît.
 
+## 2 quater. La carte du monde 🌍
+
+Dans **Découverte**, deux activités utilisent une carte du monde qui ne montre **que les pays** :
+- **« La carte du monde »** :
+  - l'enfant touche un pays : la voix dit son nom et la fiche montre son drapeau ;
+  - Haïti est marquée d'une ⭐ « Tu es ici ! » ;
+  - les boutons 🌍 Le monde, 🔎 La Caraïbe et 🗺️ Les Amériques agrandissent la carte.
+- **« Où est ce pays ? »** : l'application dit le nom d'un pays, et l'enfant le touche sur la carte. Il y a 3 niveaux : la Caraïbe, puis les Amériques, puis le monde.
+
+**Les drapeaux affichés :**
+- les 30 pays de « Mes drapeaux » montrent leur vrai drapeau ;
+- les autres pays montrent leur **drapeau en émoji** (bien affiché sur iPad et Android). Sur un appareil qui ne sait pas l'afficher, seul le nom apparaît.
+
+**Fichiers et licences :**
+- La carte est dans `data/carte-monde.js` (257 Ko). Elle est fabriquée une seule fois par `outils/preparer-carte.mjs` (commande : `node outils/preparer-carte.mjs`), à partir des fichiers de `outils/sources/`.
+- Licences :
+  - formes des pays : Natural Earth 1:50m, **domaine public** (via world-atlas 2.0.2) ;
+  - noms français : i18n-iso-countries 7.11.0, **licence MIT**.
+
 ## 3. L'espace parent 🔒
 
 Sur l'accueil, touchez **🔒 Parent** puis répondez à la multiplication. Vous y trouvez :
