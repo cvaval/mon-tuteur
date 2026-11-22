@@ -10,7 +10,7 @@ window.MT_DATA = window.MT_DATA || { activites: [], lexique: [], drapeaux: [], e
   var JP = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='#FFFFFF'/><circle cx='15' cy='10' r='6' fill='#BC002D'/></svg>";
   var IT = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'><rect width='1' height='2' fill='#009246'/><rect x='1' width='1' height='2' fill='#FFFFFF'/><rect x='2' width='1' height='2' fill='#CE2B37'/></svg>";
   var CU = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 15'><rect width='30' height='15' fill='#002A8F'/><rect y='3' width='30' height='3' fill='#FFFFFF'/><rect y='9' width='30' height='3' fill='#FFFFFF'/><polygon points='0,0 12.99,7.5 0,15' fill='#CF142B'/></svg>";
-  var DO = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='#FFFFFF'/><rect width='13.2' height='8.4' fill='#002D62'/><rect x='16.8' width='13.2' height='8.4' fill='#CE1126'/><rect y='11.6' width='13.2' height='8.4' fill='#CE1126'/><rect x='16.8' y='11.6' width='13.2' height='8.4' fill='#002D62'/></svg>";
+  var DO = "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 30 20' role='img' aria-label='Drapeau de la République dominicaine'><image href='img/drapeau-republique-dominicaine.png' xlink:href='img/drapeau-republique-dominicaine.png' width='30' height='20'/></svg>";
   var PA = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='#FFFFFF'/><rect x='15' width='15' height='10' fill='#D21034'/><rect y='10' width='15' height='10' fill='#005293'/></svg>";
 
   MT_DATA.activites.push(
