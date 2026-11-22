@@ -128,8 +128,7 @@
 
   /* Drapeau haïtien simplifié (secours si data/drapeaux.js est absent) */
   S.drapeauHaiti = function () {
-    return "<svg " + NS + " viewBox='0 0 50 30'><rect width='50' height='15' fill='#00209F'/><rect y='15' width='50' height='15' fill='#D21034'/>" +
-      "<rect x='19' y='10' width='12' height='10' fill='#fff'/><path d='M25 11 v7' stroke='#5a3' stroke-width='1.2'/><circle cx='25' cy='11.5' r='2' fill='#2f9e44'/></svg>";
+    return "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 50 30' role='img' aria-label='Drapeau d’Haïti'><image href='img/drapeau-haiti.png' xlink:href='img/drapeau-haiti.png' width='50' height='30'/></svg>";
   };
   S.drapeau = function (id) {
     var d = (MT_DATA.drapeaux || []).filter(function (x) { return x.id === id; })[0];

@@ -633,7 +633,7 @@
       for (var i = 0; i < n; i++) res.push({ id: "colorie-" + i, type: "colorier", consigne: "Colorie le drapeau d'Haïti : choisis une couleur, puis touche.", consigne_kr: "Kolorye drapo Ayiti : chwazi yon koulè, epi touche.",
         viewBox: "0 0 50 30", palette: niv === 1 ? palette.slice(0, 3) : palette,
         zones: [{ id: "haut", d: "M0 0H50V15H0Z", couleur: "bleu" }, { id: "bas", d: "M0 15H50V30H0Z", couleur: "rouge" }],
-        decor: "<rect x='19' y='10' width='12' height='10' fill='#fff' stroke='#2a2340' stroke-width='.3'/><path d='M25 11.2v7' stroke='#6b4f2a' stroke-width='.8'/><path d='M25 11.5c-2-1-3.5 0-4 1M25 11.5c2-1 3.5 0 4 1M25 11.5c-1.5-1.5-2.5-1.5-3.5-.5M25 11.5c1.5-1.5 2.5-1.5 3.5-.5' stroke='#2f9e44' stroke-width='.7' fill='none'/><path d='M21 19h8' stroke='#2f9e44' stroke-width='.8'/>",
+        decor: "<rect x='16.25' y='7.81' width='17.5' height='14.32' fill='#fff'/><image href='img/armoiries-haiti.png' xlink:href='img/armoiries-haiti.png' x='16.25' y='7.81' width='17.5' height='14.32'/>",
         indice: "Le bleu est en haut, le rouge est en bas.", texteSolution: "bleu en haut, rouge en bas", explication: "Le drapeau d'Haïti : bleu en haut, rouge en bas." });
       return res;
     } });
