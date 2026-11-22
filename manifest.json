@@ -1,0 +1,17 @@
+{
+  "name": "Mon tuteur",
+  "short_name": "Mon tuteur",
+  "description": "Exercices hors ligne pour la 1ère Année Fondamentale (Haïti).",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff8ec",
+  "theme_color": "#6b3fd4",
+  "icons": [
+    { "src": "img/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "img/icone.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

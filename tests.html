@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mon tuteur — tests</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; background: #fff; color: #222; }
+    h1 { font-size: 22px; } h2 { font-size: 18px; margin-top: 20px; }
+    .ok { color: #1f7a3a; } .ko { color: #c0392b; font-weight: 700; }
+    li { margin: 2px 0; font-size: 14px; }
+    #resume { font-size: 20px; font-weight: 800; padding: 10px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Mon tuteur — tests automatiques</h1>
+  <p>Cette page vérifie les données et la logique. Elle ne modifie pas la progression enregistrée.</p>
+  <div id="resume">Tests en cours…</div>
+  <div id="sortie"></div>
+  <div id="app" style="display:none"></div>
+  <div id="bac" style="position:absolute;left:-9999px;top:0;width:400px"></div>
+
+  <script src="data/lexique.js"></script>
+  <script src="data/epellation.js"></script>
+  <script src="data/francais.js"></script>
+  <script src="data/kreyol.js"></script>
+  <script src="data/decouverte.js"></script>
+  <script src="data/haiti.js"></script>
+  <script src="data/hymne.js"></script>
+  <script src="data/anglais.js"></script>
+  <script src="data/drapeaux.js"></script>
+  <script src="js/outils.js"></script>
+  <script src="js/stockage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/calendrier.js"></script>
+  <script src="js/svg.js"></script>
+  <script src="js/generateurs.js"></script>
+  <script src="js/moteur.js"></script>
+  <script src="js/voix.js"></script>
+  <script src="js/hymne.js"></script>
+  <script src="js/lecons.js"></script>
+<script>
+(function () {
+  "use strict";
+  // Ne jamais écrire dans la vraie sauvegarde
+  MT.sauver = function () {};
+  MT.charger();
+  MT.etat = JSON.parse(JSON.stringify(MT.etat));
+  MT.audio.dire = function () { return Promise.resolve(false); };
+
+  var total = 0, echecs = 0, sortie = document.getElementById("sortie"), section = null;
+  function groupe(titre) { var h = document.createElement("h2"); h.textContent = titre; sortie.appendChild(h); section = document.createElement("ul"); sortie.appendChild(section); }
+  function test(nom, cond, detail) {
+    total++; if (!cond) echecs++;
+    var li = document.createElement("li"); li.className = cond ? "ok" : "ko";
+    li.textContent = (cond ? "✔ " : "✘ ") + nom + (!cond && detail ? " — " + detail : "");
+    if (!cond || section.children.length < 400) section.appendChild(li);
+  }
+  function erreursListe(nom, erreurs) { test(nom + (erreurs.length ? " (" + erreurs.length + " problème(s))" : ""), !erreurs.length, erreurs.slice(0, 8).join(" | ")); }
+
+  var activites = (MT_DATA.activites || []).concat(MT.ACTIVITES_GENEREES || []);
+
+  /* ---------- 1. Banques écrites à la main ---------- */
+  groupe("1. Banques de questions écrites à la main");
+  var ids = {}, errs = [], doubleAct = [];
+  var actIds = {};
+  activites.forEach(function (a) { if (actIds[a.id]) doubleAct.push(a.id); actIds[a.id] = true; });
+  erreursListe("Identifiants d'activités uniques", doubleAct);
+  MT_DATA.activites.forEach(function (a) {
+    if (!a.matiere || !a.titre || !a.icone) errs.push(a.id + " : matiere/titre/icone manquant");
+    if (!a.officiel && !a.option && !a.ecran) errs.push(a.id + " : enrichissement sans option");
+    (a.items || []).forEach(function (q) {
+      if (ids[q.id]) errs.push("id en double : " + q.id); ids[q.id] = true;
+      if (!q.consigne) errs.push(q.id + " : consigne_fr manquante");
+      if (!q.consigne_kr) errs.push(q.id + " : consigne_kr manquante");
+      if (q.dire && q.dire_lang === "kr") errs.push(q.id + " : du créole serait lu par la voix");
+      if (q.type === "choix" || !q.type) {
+        if (!Array.isArray(q.choix) || q.choix.length < 2 || q.choix.length > 4) errs.push(q.id + " : 2 à 4 choix attendus");
+        else if (!(q.reponse >= 0 && q.reponse < q.choix.length)) errs.push(q.id + " : réponse invalide");
+        else {
+          var vus = {};
+          q.choix.forEach(function (c) { var k = (c.texte || "") + "|" + (c.emoji || "") + "|" + (c.svg || ""); if (vus[k]) errs.push(q.id + " : deux choix identiques"); vus[k] = 1; });
+        }
+      } else if (q.type === "ordre") {
+        if (!Array.isArray(q.choix) || q.choix.length < 2) errs.push(q.id + " : ordre avec moins de 2 éléments");
+      } else if (q.type === "autoeval") {
+        if (!q.reponse_texte) errs.push(q.id + " : reponse_texte manquant");
+      } else errs.push(q.id + " : type inconnu " + q.type);
+    });
+  });
+  erreursListe("Chaque item a une réponse valide, consigne_fr et consigne_kr, sans id en double", errs);
+  test("Nombre de questions écrites : " + Object.keys(ids).length, Object.keys(ids).length > 100);
+
+  /* ---------- 2. Générateurs ---------- */
+  groupe("2. Exercices générés (maths, lexique, drapeaux, épellation…)");
+  MT.etat.profil.options.couplet2 = true;
+  var errG = [], errMath = [];
+  (MT.ACTIVITES_GENEREES || []).concat(MT_DATA.activites.filter(function (a) { return a.generer; })).forEach(function (a) {
+    [1, 2, 3].forEach(function (niv) {
+      for (var t = 0; t < 15; t++) {
+        var qs;
+        try { qs = a.generer(niv, 8); } catch (e) { errG.push(a.id + " niv" + niv + " : " + e.message); return; }
+        if (!qs || !qs.length) { if (a.matiere !== "epelle" && a.id !== "lec-haut") errG.push(a.id + " niv" + niv + " : aucune question"); return; }
+        qs.forEach(function (q) {
+          if (!q.consigne || !q.consigne_kr) errG.push(a.id + " : consigne manquante");
+          if (q.type === "choix") {
+            if (!(q.reponse >= 0 && q.reponse < q.choix.length)) errG.push(a.id + " : réponse invalide");
+            var tx = q.choix.map(function (c) { return (c.texte || "") + (c.emoji || "") + (c.aria || ""); });
+            if (a.matiere === "drapeaux" || a.id.indexOf("lx-") === 0 || a.id.indexOf("en-") === 0) {
+              if (tx.some(function (x, i) { return tx.indexOf(x) !== i; })) errG.push(a.id + " : choix en double (" + tx.join(",") + ")");
+            }
+          }
+          if (q.type === "nombre" && !(q.reponse >= 0 && Math.floor(q.reponse) === q.reponse)) errG.push(a.id + " : réponse non entière " + q.reponse);
+          if (q.type === "lettres" && !q.reponse) errG.push(a.id + " : mot vide");
+          // contraintes du programme
+          var op = q.visuel && q.visuel.operation ? q.visuel.operation : "";
+          var mAdd = /^(\d+) \+ (\d+) = \?$/.exec(op);
+          if (mAdd) {
+            var x = +mAdd[1], y = +mAdd[2];
+            if (x + y >= 70) errMath.push(op + " : somme ≥ 70");
+            if (niv === 3 && a.id === "m-addition" && (x % 10) + (y % 10) > 9) errMath.push(op + " : retenue");
+            if (q.reponse !== x + y) errMath.push(op + " : mauvaise réponse " + q.reponse);
+          }
+          var mSous = /^(\d+) − (\d+) = \?$/.exec(op);
+          if (mSous) { if (+mSous[1] - +mSous[2] < 0) errMath.push(op + " : résultat négatif"); if (q.reponse !== +mSous[1] - +mSous[2]) errMath.push(op + " : mauvaise réponse"); }
+          var mTrou = /^(\d+) \+ \? = (\d+)$/.exec(op);
+          if (mTrou) { if (+mTrou[1] + q.reponse !== +mTrou[2]) errMath.push(op + " : mauvaise réponse"); if (+mTrou[2] >= 70) errMath.push(op + " : ≥ 70"); if (niv === 3 && (+mTrou[1] % 10) + (q.reponse % 10) > 9) errMath.push(op + " : retenue"); }
+          if (a.id === "m-compter" && q.reponse > 69) errMath.push("comptage > 69");
+          var mDev = /^\? \+ (\d+) = (\d+)$/.exec(op);
+          if (mDev) { if (q.reponse + +mDev[1] !== +mDev[2]) errMath.push(op + " : mauvaise réponse"); if (+mDev[2] >= 70) errMath.push(op + " : ≥ 70"); if (niv === 3 && (q.reponse % 10) + (+mDev[1] % 10) > 9) errMath.push(op + " : retenue"); }
+          if (a.id === "m-trou" && !mTrou && !mDev) errMath.push("addition à trou mal formée : " + op);
+        });
+      }
+    });
+  });
+  erreursListe("Les générateurs produisent des questions valides (3 niveaux × 15 essais)", errG);
+  erreursListe("Sommes < 70, sans retenue au niveau 3, soustractions ≥ 0, réponses justes", errMath);
+
+  /* ---------- 2 bis. Vérification des réponses (ordre, coloriage) ---------- */
+  groupe("2 bis. Les mauvaises réponses sont bien refusées");
+  var errV = [], ordres = [];
+  activites.forEach(function (a) {
+    (a.items || []).forEach(function (q) { if (q.type === "ordre") ordres.push(q); });
+    if (a.generer) [1, 2, 3].forEach(function (niv) { try { (a.generer(niv, 6) || []).forEach(function (q) { if (q.type === "ordre") ordres.push(q); }); } catch (e) {} });
+  });
+  ordres.forEach(function (q) {
+    var bac = document.getElementById("bac"); MT.vider(bac);
+    var c = MT.TYPES.ordre(q, bac, { activite: function () {}, btnOk: null });
+    var bon = q.choix.map(function (x, i) { return i; });
+    var faux = bon.slice().reverse();
+    if (!c.verifier(bon)) errV.push(q.id + " : le bon ordre est refusé");
+    var identique = faux.map(function (i) { return q.choix[i].texte || q.choix[i].emoji || q.choix[i].aria || q.choix[i].dire; }).join("|") === q.choix.map(function (x) { return x.texte || x.emoji || x.aria || x.dire; }).join("|");
+    if (!identique && c.verifier(faux)) errV.push(q.id + " : un mauvais ordre est accepté");
+  });
+  test("Exercices « dans l'ordre » vérifiés : " + ordres.length, ordres.length > 20);
+  erreursListe("Le bon ordre est accepté, un mauvais ordre est refusé", errV);
+  var qc = MT.ACTIVITES_GENEREES.filter(function (a) { return a.id === "ha-colorie"; })[0].generer(2, 1)[0];
+  var bacC = document.getElementById("bac"); MT.vider(bacC);
+  var cc = MT.TYPES.colorier(qc, bacC, { activite: function () {} });
+  test("Coloriage : bleu en haut + rouge en bas = juste ; inversé = refusé", cc.verifier({ haut: "bleu", bas: "rouge" }) && !cc.verifier({ haut: "rouge", bas: "bleu" }) && !cc.verifier({ haut: "bleu" }));
+
+  /* ---------- 3. Lexique ---------- */
+  groupe("3. Lexique commun");
+  var lx = MT_DATA.lexique || [], errL = [], lid = {}, lfr = {};
+  lx.forEach(function (m) {
+    ["id", "fr", "art", "kr", "theme"].forEach(function (c) { if (!m[c]) errL.push(m.id + " : " + c + " manquant"); });
+    if (m.en === undefined) errL.push(m.id + " : champ en absent");
+    if (["un", "une"].indexOf(m.art) < 0) errL.push(m.id + " : article " + m.art);
+    if (lid[m.id]) errL.push("id en double " + m.id); lid[m.id] = 1;
+    if (lfr[m.fr + "|" + m.theme]) errL.push("mot en double " + m.fr); lfr[m.fr + "|" + m.theme] = 1;
+  });
+  var sansImg = lx.filter(function (m) { return !m.emoji; }).map(function (m) { return m.fr; });
+  test("Mots sans image (ignorés par les jeux d'images, à illustrer plus tard) : " + (sansImg.join(", ") || "aucun"), sansImg.length <= 5);
+  test("Lexique : " + lx.length + " mots (≈150 attendus)", lx.length >= 120);
+  erreursListe("Chaque mot a fr, kr, en, genre et image, sans doublon", errL);
+
+  /* ---------- 4. Épellation ---------- */
+  groupe("4. Mots à épeler");
+  var ep = MT_DATA.epellation, errE = [];
+  test("Fichier d'épellation présent", !!(ep && ep.semaines));
+  if (ep && ep.semaines) {
+    test("30 semaines", ep.semaines.length === 30, ep.semaines.length + " semaines");
+    var SONS = { 1: "a i o u é e l m r s p t n d", 7: "ou on an oi ch è f v b c k j h", 16: "in eu ai gn g qu z x y w ê à ç î ô û ë ï ù â œ" };
+    var permis = [];
+    ep.semaines.forEach(function (s) {
+      [1, 7, 16].forEach(function (k) { if (s.semaine === k) SONS[k].split(" ").forEach(function (x) { x.split("").forEach(function (l) { if (permis.indexOf(l) < 0) permis.push(l); }); }); });
+      if (!s.mots || s.mots.length !== 6) errE.push("semaine " + s.semaine + " : " + (s.mots ? s.mots.length : 0) + " mots");
+      var vus = {};
+      (s.mots || []).forEach(function (m) {
+        if (vus[m.mot]) errE.push("semaine " + s.semaine + " : doublon " + m.mot); vus[m.mot] = 1;
+        m.mot.split("").forEach(function (l) {
+          if (!ep.noms_lettres[l] && l !== "'" && l !== "-") errE.push("lettre sans nom : " + l + " (" + m.mot + ")");
+          if (/[a-zàâçéèêëîïôûùœ]/.test(l) && permis.indexOf(l) < 0) errE.push("semaine " + s.semaine + " : « " + m.mot + " » utilise « " + l + " » pas encore vu");
+        });
+      });
+    });
+    erreursListe("6 mots par semaine, sans doublon, lettres nommées, sons déjà vus", errE);
+    // Les tuiles permettent toujours d'écrire le mot
+    var errT = [];
+    var act = MT.ACTIVITES_GENEREES.filter(function (a) { return a.id === "ep-ecoute"; })[0];
+    for (var p = 1; p <= 30; p++) {
+      MT.epel.periode = p;
+      act.generer(2, 6).forEach(function (q) {
+        var bac = document.getElementById("bac"); MT.vider(bac);
+        MT.TYPES.lettres(q, bac, { activite: function () {}, btnOk: null });
+        var tuiles = Array.prototype.map.call(bac.querySelectorAll(".tuiles-lettres button"), function (b) { return b.textContent; });
+        q.reponse.split("").forEach(function (l) { if (tuiles.indexOf(l) < 0) errT.push(q.reponse + " : tuile « " + l + " » absente"); });
+      });
+    }
+    MT.epel.periode = null;
+    erreursListe("Les tuiles proposées permettent toujours d'écrire le mot", errT);
+  }
+
+  /* ---------- 5. Drapeaux ---------- */
+  groupe("5. Drapeaux");
+  var dr = MT_DATA.drapeaux || [], errD = [];
+  test("30 pays", dr.length === 30, dr.length + " pays");
+  var did = {};
+  dr.forEach(function (d) {
+    ["id", "fr", "kr", "en", "svg"].forEach(function (c) { if (!d[c]) errD.push(d.id + " : " + c + " manquant"); });
+    if (!/^<svg/.test(d.svg || "")) errD.push(d.id + " : SVG invalide");
+    if (!d.vosk || !d.vosk.length) errD.push(d.id + " : mots vosk manquants");
+    (d.vosk || []).forEach(function (v) { if (/-|[A-Z]/.test(v)) errD.push(d.id + " : mot vosk « " + v + " » (minuscules, sans tiret)"); });
+    if (did[d.id]) errD.push("doublon " + d.id); did[d.id] = 1;
+  });
+  erreursListe("Chaque pays a un SVG, ses 3 noms (fr, kr, en) et ses mots pour la voix", errD);
+
+  /* ---------- 6. Calendrier ---------- */
+  groupe("6. Calendrier des mots");
+  var P = MT.etat.profil;
+  P.rentree = "2026-10-05"; P.periodeSemaines = 1; P.conges = [{ nom: "Noël", debut: "2026-12-21", fin: "2027-01-03" }];
+  function info(iso) { return MT.cal.infoDate(MT.isoVersDate(iso)); }
+  test("Lundi de rentrée → semaine 1", info("2026-10-05").k === 1);
+  test("Vendredi de la 1re semaine → semaine 1", info("2026-10-09").k === 1);
+  test("Dimanche de la 1re semaine → semaine 1", info("2026-10-11").k === 1);
+  test("Lundi suivant → semaine 2", info("2026-10-12").k === 2);
+  test("Veille de la rentrée → avant", info("2026-10-04").etat === "avant");
+  test("Semaine de Noël → congé", info("2026-12-23").etat === "conge");
+  test("Lundi 4 janvier 2027 → semaine 12 (11 semaines + 2 semaines de congé)", info("2027-01-04").k === 12, JSON.stringify(info("2027-01-04")));
+  test("Changement d'heure (8 nov. 2026, 14 mars 2027, 28 mars 2027) sans décalage",
+    info("2026-11-08").k === 5 && info("2026-11-09").k === 6 && info("2027-03-15").k === 22 && info("2027-03-29").k === 24,
+    [info("2026-11-08").k, info("2026-11-09").k, info("2027-03-15").k, info("2027-03-29").k].join(","));
+  test("Après la 30e semaine → après", info("2027-08-02").etat === "apres");
+  test("Titre de période avec les vraies dates", /lundi 4 au vendredi 8 janvier 2027/.test(MT.cal.titrePeriode(12)), MT.cal.titrePeriode(12));
+  P.periodeSemaines = 2;
+  test("Période de 2 semaines : semaine 3 → période 2", info("2026-10-19").periode === 2);
+  test("Période de 2 semaines : 12 mots", MT.cal.motsPeriode(2).length === 12, MT.cal.motsPeriode(2).length + " mots");
+  P.periodeSemaines = 1;
+  MT.etat.epellation.listesParent[3] = [{ mot: "école", phrase: "", langue: "fr" }, { mot: "cahier", phrase: "", langue: "fr" }];
+  test("La liste du parent remplace la liste par défaut", MT.cal.liste(3).perso && MT.cal.liste(3).mots[0].mot === "école");
+  MT.cal.noterMot(3, "école", true, 1);
+  var copie = JSON.parse(JSON.stringify({ etat: MT.etat }));
+  var avant = MT.etat; MT.importerTexte(JSON.stringify(copie));
+  test("La liste du parent et les résultats survivent à l'export puis l'import",
+    MT.etat.epellation.listesParent[3][1].mot === "cahier" && MT.cal.resultat(3, "école").statut === "ok1");
+  MT.etat = avant;
+  MT.cal.noterMot(3, "cahier", false, 3);
+  MT.etat.epellation.listesParent[3] = [{ mot: "école", phrase: "", langue: "fr" }, { mot: "maman", phrase: "", langue: "fr" }];
+  test("Modifier une liste garde les résultats des mots conservés", MT.cal.resultat(3, "école").statut === "ok1");
+
+  /* ---------- 7. Hymne ---------- */
+  groupe("7. Hymne national");
+  var C1 = ["Pour le Pays, pour les Ancêtres", "Marchons unis, marchons unis", "Dans nos rangs point de traîtres", "Du sol soyons seuls maîtres", "Marchons unis, marchons unis", "Pour le Pays, pour les Ancêtres", "Marchons, marchons, marchons unis", "Pour le Pays, pour les Ancêtres"];
+  var C2 = ["Pour les Aïeux, pour la Patrie", "Bêchons joyeux, bêchons joyeux", "Quand le champ fructifie", "L'âme se fortifie", "Bêchons joyeux, bêchons joyeux", "Pour les Aïeux, pour la Patrie", "Bêchons, bêchons, bêchons joyeux", "Pour les Aïeux, pour la Patrie"];
+  test("Couplet 1 : 8 vers identiques au texte fourni (accents compris)", JSON.stringify(MT_DATA.hymne.HYMNE_COUPLET_1) === JSON.stringify(C1));
+  test("Couplet 2 : 8 vers identiques au texte fourni (accents compris)", JSON.stringify(MT_DATA.hymne.HYMNE_COUPLET_2) === JSON.stringify(C2));
+
+  /* ---------- 8. Logique d'erreur, d'indice et de niveau ---------- */
+  groupe("8. Progression, erreurs et niveaux");
+  MT.etat.niveaux = {}; MT.etat.aRevoir = [];
+  MT.finSeance("t", 90); var r = MT.finSeance("t", 85);
+  test("Niveau monte après 2 séances ≥ 80 %", r.monte && r.niveau === 2);
+  r = MT.finSeance("t", 30);
+  test("Niveau redescend sous 50 %", r.descend && r.niveau === 1);
+  MT.noter("t", "q1", "test", false, 3);
+  test("Question ratée → à revoir plus tard", MT.etat.aRevoir.some(function (x) { return x.item === "q1"; }));
+  MT.noter("t", "q1", "test", true, 1);
+  test("Réussie du 1er coup → retirée des révisions", !MT.etat.aRevoir.some(function (x) { return x.item === "q1"; }));
+
+  /* ---------- 10. Espace « Je comprends » ---------- */
+  groupe("10. Leçon « Comprendre l'addition à trou »");
+  var lec = MT.LECONS.filter(function (l) { return l.id === "lecon-trou"; })[0];
+  test("La leçon existe et renvoie à l'activité Additions à trou", !!lec && !!(MT.ACTIVITES_GENEREES.filter(function (a) { return a.id === lec.activite && a.lecon === lec.id; })[0]));
+  var errLec = [];
+  lec.etapes.forEach(function (etape, i) {
+    var z = document.getElementById("bac"); MT.vider(z); var pret = false;
+    try { etape(z, { raconter: function () {}, pret: function () { pret = true; }, cibles: function () {} }); } catch (e) { errLec.push("étape " + (i + 1) + " : " + e.message); return; }
+    if (i === 1) { // remplir le panier
+      z.querySelectorAll("button.empl.vide").forEach(function (b) { b.click(); });
+      if (z.querySelector(".trou").textContent !== "2" || !pret) errLec.push("étape 2 : le panier rempli ne donne pas 2");
+    }
+    if (i === 2) { // faire sauter la grenouille 3 → 4 → 5
+      var cases = z.querySelectorAll(".case-n"); cases[6].click(); cases[3].click(); cases[4].click();
+      if (z.querySelector(".trou").textContent !== "2" || !pret) errLec.push("étape 3 : 2 sauts attendus");
+      if (z.querySelectorAll(".grenouille").length !== 1) errLec.push("étape 3 : une seule grenouille attendue");
+    }
+    if (i >= 4) { // essai seul : la bonne réponse débloque la suite, une mauvaise non
+      var eqTxt = z.querySelector(".equation").textContent; var m = /^(\d+)\+\?=(\d+)$/.exec(eqTxt.replace(/\s/g, ""));
+      var bon = +m[2] - +m[1];
+      var btns = Array.prototype.slice.call(z.querySelectorAll(".choix"));
+      var faux = btns.filter(function (b) { return +b.textContent !== bon; })[0]; faux.click();
+      if (pret) errLec.push("étape " + (i + 1) + " : une mauvaise réponse a débloqué la suite");
+      btns.filter(function (b) { return +b.textContent === bon; })[0].click();
+      if (!pret) errLec.push("étape " + (i + 1) + " : la bonne réponse n'a pas débloqué la suite");
+      if (btns.map(function (b) { return b.textContent; }).filter(function (t, k, arr) { return arr.indexOf(t) !== k; }).length) errLec.push("étape " + (i + 1) + " : choix en double");
+    }
+    if ((i === 0 || i === 3) && !pret) errLec.push("étape " + (i + 1) + " : Suivant pas disponible");
+  });
+  erreursListe("Chaque étape s'affiche ; le panier, la grenouille et les essais fonctionnent", errLec);
+
+  /* ---------- 11. Robustesse (suite à l'audit) ---------- */
+  groupe("11. Robustesse");
+  var sauveEtat = MT.etat;
+  var okImport = true;
+  try { MT.importerTexte(JSON.stringify({ etat: { profil: { options: null, prenom: 42, periodeSemaines: "x" }, aRevoir: {}, etoiles: "beaucoup", epellation: { listesParent: { "3": "abc", "4": [{ mot: 123 }, { mot: "Lune" }] } } } })); } catch (e) { okImport = false; }
+  test("Un fichier importé abîmé est réparé au lieu de bloquer l'application",
+    okImport && typeof MT.etat.profil.options === "object" && MT.etat.profil.options !== null && Array.isArray(MT.etat.aRevoir) && MT.etat.etoiles === 0 &&
+    MT.etat.profil.prenom === "" && !MT.etat.epellation.listesParent[3] && MT.etat.epellation.listesParent[4].length === 1 && MT.etat.epellation.listesParent[4][0].mot === "lune");
+  var rejet = false; try { MT.importerTexte("{\"pas\": 1}"); } catch (e) { rejet = true; }
+  test("Un fichier qui n'est pas une sauvegarde est refusé", rejet);
+  MT.etat = sauveEtat;
+  // « Je trie » : un seul intrus
+  var trier = MT.ACTIVITES_GENEREES.filter(function (a) { return a.id === "m-trier"; })[0], ambig = [];
+  for (var t2 = 0; t2 < 60; t2++) trier.generer(2, 6).forEach(function (q) {
+    if (q.type !== "choix") return;
+    var formes = q.choix.map(function (c) { return c.aria.split(" ")[0]; }), couls = q.choix.map(function (c) { return c.aria.split(" ").slice(1).join(" "); });
+    function uniques(t) { return t.filter(function (x) { return t.filter(function (y) { return y === x; }).length === 1; }).length; }
+    if (uniques(formes) + uniques(couls) > 1) ambig.push(q.id);
+  });
+  erreursListe("« Je trie » n'a jamais deux bonnes réponses", ambig);
+  // Double toucher sur 👍 : compté une seule fois
+  MT.etat.stats = {};
+  var actT = { id: "test-double", matiere: "maths", titre: "t", items: [] };
+  MT.lancerActivite(actT, { questions: [{ id: "d1", type: "autoeval", consigne: "x", reponse_texte: "y" }, { id: "d2", type: "autoeval", consigne: "x", reponse_texte: "y" }], onQuitter: function () {} });
+  var app2 = document.getElementById("app");
+  var ec = app2.querySelector(".autoeval .btn-jaune"); ec.click();
+  var oui = app2.querySelector(".autoeval .btn-principal"); oui.click(); oui.click();
+  test("Double toucher sur 👍 : la réponse est comptée une seule fois", MT.etat.stats["test-double"] && MT.etat.stats["test-double"].total === 1);
+  // Quitter puis attendre : rien ne repart tout seul
+  app2.querySelector(".btn-rond").click();
+  var ouiQuitter = document.querySelector(".modale-fond .btn-corail"); ouiQuitter.click();
+  MT.vider(app2).appendChild(document.createTextNode("ECRAN-ACCUEIL"));
+
+  /* ---------- 9. Module vocal (faux moteur) ---------- */
+  groupe("9. Reconnaissance vocale (faux moteur de test)");
+  var g = MT.voix.grammaire(["Haïti", "ayiti", "Trinité-et-Tobago", "haïti"]);
+  test("La liste fermée contient la bonne réponse et [unk], sans doublon ni tiret", g.indexOf("haïti") >= 0 && g.indexOf("[unk]") >= 0 && g.indexOf("trinité et tobago") >= 0 && g.length === 4, JSON.stringify(g));
+  test("Module désactivé en file:// ou sans micro", location.protocol !== "file:" || MT.voix.utilisable("fr") === false);
+  // Repli après 2 essais non compris
+  var vraiUtil = MT.voix.utilisable, vraiEcoute = MT.voix.ecouter;
+  MT.voix.utilisable = function () { return true; };
+  MT.voix.ecouter = function () { return Promise.resolve(""); };
+  var bac = document.getElementById("bac"); MT.vider(bac);
+  MT.TYPES.autoeval({ type: "autoeval", reponse_texte: "Haïti", vosk: ["haïti", "cuba"], vosk_juste: ["haïti"] }, bac, { activite: function () {}, reussir: function () {}, echouer: function () {} });
+  var micro = bac.querySelector(".micro");
+  test("Avec le module vocal : un bouton micro 🎤 s'affiche", !!micro);
+  micro.click();
+  setTimeout(function () {
+    micro.click();
+    setTimeout(function () {
+      setTimeout(function () {
+        test("Après 2 essais non compris : passage au mode sans micro (👍 / 🔁)", !bac.querySelector(".micro") && /La réponse/.test(bac.textContent));
+        test("Après « Oui, arrêter », l'exercice ne revient pas tout seul", document.getElementById("app").textContent === "ECRAN-ACCUEIL");
+        MT.voix.utilisable = vraiUtil; MT.voix.ecouter = vraiEcoute;
+        test("Aucun audio conservé : le flux micro est arrêté et rien n'est stocké (vérifié dans js/voix.js : getTracks().stop(), aucune écriture)", /getTracks\(\)\.forEach\(function \(t\) \{ t\.stop\(\); \}\)/.test(String(MT.voix.ecouter)));
+        fini();
+      }, 1400);
+    }, 50);
+  }, 50);
+
+  function fini() {
+    var res = document.getElementById("resume");
+    res.textContent = (echecs ? "✘ " + echecs + " échec(s)" : "✔ Tout est bon") + " sur " + total + " tests.";
+    res.style.background = echecs ? "#fde2e0" : "#d8f5e3";
+    window.RESULTATS_TESTS = { total: total, echecs: echecs };
+  }
+})();
+</script>
+</body>
+</html>

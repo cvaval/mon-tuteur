@@ -1,0 +1,7 @@
+Sons en créole (facultatif)
+==========================
+La voix de synthèse de l'appareil est française : elle ne lit JAMAIS le créole.
+Le créole est donc affiché à l'écran. Vous pouvez enregistrer vous-même des sons en MP3
+et les déposer dans ce dossier (voir README.md, section « Ajouter des sons »).
+
+L'hymne chanté se dépose sous le nom : audio/hymne.mp3

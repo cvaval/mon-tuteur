@@ -1,0 +1,4 @@
+Déposez ici les modèles Vosk au format .tar.gz :
+  vosk-model-small-fr.tar.gz     (français)
+  vosk-model-small-en-us.tar.gz  (anglais, facultatif)
+Voir README.md, section « Reconnaissance vocale ».
