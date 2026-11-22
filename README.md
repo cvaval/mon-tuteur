@@ -40,7 +40,7 @@ Ensuite, l'enfant touche le gros bouton vert **▶ On joue !** : l'application c
 
 Sur iPad, Safari **n'ouvre pas** une page posée dans l'application Fichiers. L'application doit donc être **installée une fois depuis une adresse sécurisée (https)**. Ensuite, elle marche **sans Internet**, comme une vraie application.
 
-1. **Mettre l'application en ligne une seule fois**, par exemple avec GitHub Pages (gratuit). On obtient une adresse du type `https://NOM.github.io/mon-tuteur/`.
+1. **C'est déjà fait :** l'application est en ligne à l'adresse **https://cvaval.github.io/mon-tuteur/** (dépôt https://github.com/cvaval/mon-tuteur).
 2. **Sur l'iPad, avec Internet**, ouvrez cette adresse dans **Safari** (pas Chrome).
 3. Touchez le bouton **Partager** (carré avec une flèche ↑), puis **« Sur l'écran d'accueil »**, puis **Ajouter**. L'icône du colibri apparaît.
 4. **Ouvrez l'application depuis l'icône**, une première fois avec Internet. Faites le premier réglage (prénom, langue, rentrée), puis touchez quelques écrans pendant 30 secondes : l'iPad garde tout en mémoire.
