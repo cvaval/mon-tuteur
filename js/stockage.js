@@ -23,7 +23,8 @@
         rentree: rentreeParDefaut(),
         conges: [],                          // [{nom, debut:"AAAA-MM-JJ", fin:"AAAA-MM-JJ"}]
         periodeSemaines: 1,
-        dureeSeance: 20,                     // minutes
+        dureeSeance: 20,                     // minutes accordées par séance (minuteur visuel)
+        minuteur: { actif: true, mode: "seance", minutesActivite: 5, fin: "adulte", repos: 30 },
         sons: true,
         vitesseVoix: 0.7,                    // 0.55 très lente · 0.7 lente · 0.85 normale
         voixFr: "",                          // nom de la voix française choisie par le parent ("" = automatique)
@@ -45,6 +46,7 @@
       drapeaux: {},           // id -> nombre de fois trouvé
       autocollants: [],
       demos: {},
+      minuteur: { jour: "", utiliseS: 0, bonusS: 0, dernierA: 0 },
       leconsVues: {},         // leçons « Je comprends » déjà vues
       revoirQ: {},            // activiteId -> questions générées ratées, reproposées plus tard
       reprise: null,          // {activite, index}
@@ -81,7 +83,15 @@
     if (!(e.etoiles >= 0)) e.etoiles = 0;
     if ([1, 2].indexOf(e.profil.periodeSemaines) < 0) e.profil.periodeSemaines = 1;
     if (!(e.profil.vitesseVoix > 0.3 && e.profil.vitesseVoix < 1.5)) e.profil.vitesseVoix = 0.7;
-    if (!(e.profil.dureeSeance >= 5)) e.profil.dureeSeance = 20;
+    if (!(e.profil.dureeSeance >= 5 && e.profil.dureeSeance <= 120)) e.profil.dureeSeance = 20;
+    var mn = e.profil.minuteur;
+    if (["seance", "activite"].indexOf(mn.mode) < 0) mn.mode = "seance";
+    if (["adulte", "proposer"].indexOf(mn.fin) < 0) mn.fin = "adulte";
+    if (!(mn.minutesActivite >= 1 && mn.minutesActivite <= 30)) mn.minutesActivite = 5;
+    if (!(mn.repos >= 0 && mn.repos <= 240)) mn.repos = 30;
+    var me = e.minuteur;
+    ["utiliseS", "bonusS", "dernierA"].forEach(function (k) { if (!(me[k] >= 0) || me[k] > 1e13) me[k] = 0; });
+    if (me.bonusS > 4 * 3600) me.bonusS = 4 * 3600;
     if (typeof e.profil.prenom !== "string") e.profil.prenom = "";
     e.profil.prenom = e.profil.prenom.slice(0, 20);
     Object.keys(e.niveaux).forEach(function (k) { var n = e.niveaux[k]; if (!n || [1, 2, 3].indexOf(n.niveau) < 0 || !Array.isArray(n.seances)) delete e.niveaux[k]; });
@@ -120,10 +130,16 @@
 
   MT.exporter = function () {
     var json = JSON.stringify({ app: "Mon tuteur", exporte: new Date().toISOString(), etat: MT.etat }, null, 1);
+    var nom = "mon-tuteur-" + MT.norm(MT.etat.profil.prenom || "enfant").replace(/[^a-z0-9-]/g, "") + "-" + MT.dateVersIso(MT.aujourdhui()) + ".json";
+    // Dans l'application iPad (Xcode), le fichier est confié à l'iPad (menu Partager → Enregistrer dans Fichiers)
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.exporter) {
+      window.webkit.messageHandlers.exporter.postMessage({ nom: nom, contenu: json });
+      return;
+    }
     var blob = new Blob([json], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "mon-tuteur-" + MT.norm(MT.etat.profil.prenom || "enfant") + "-" + MT.dateVersIso(MT.aujourdhui()) + ".json";
+    a.download = nom;
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   };

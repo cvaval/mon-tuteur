@@ -24,6 +24,7 @@
 
   MT.demarrer = function (act, opts) {
     opts = opts || {};
+    if (MT.minuteur && MT.minuteur.seanceFinie()) { MT.minuteur.ecranPause(); return; }
     if (act.ecran) {
       var retourEcran = opts.onFin || function () { MT.ouvrirMatiere(act.matiere); };
       if (act.ecran === "carte") MT.ecranCarte(retourEcran); else MT.ecranHymne(retourEcran);
@@ -59,6 +60,7 @@
 
   /* ---------- Pause ---------- */
   MT.verifierPause = function () {
+    if (MT.minuteur && MT.minuteur.actif() && MT.minuteur.mode() === "seance") return; // le minuteur visuel s'en charge
     if ((Date.now() - debutSeance) / 60000 >= MT.etat.profil.dureeSeance) {
       debutSeance = Date.now();
       setTimeout(function () {
@@ -121,7 +123,7 @@
     var masc = el("div", { html: MT.svg.mascotte() });
     var dejaCommence = MT.etat.parcours && MT.etat.parcours.date === MT.dateVersIso(MT.aujourdhui()) && MT.etat.parcours.index > 0 && MT.etat.parcours.index < MT.etat.parcours.liste.length;
     MT.vider(app).appendChild(el("section", { class: "ecran" }, [
-      el("div", { class: "accueil-haut" }, [el("h1", { class: "titre-app" }, "Mon tuteur"), el("div", { class: "etoiles", "aria-label": MT.etat.etoiles + " étoiles" }, "⭐ " + MT.etat.etoiles)]),
+      el("div", { class: "accueil-haut" }, [el("h1", { class: "titre-app" }, "Mon tuteur"), el("div", { class: "accueil-droite" }, [MT.minuteur ? MT.minuteur.noeud("accueil") : null, el("div", { class: "etoiles", "aria-label": MT.etat.etoiles + " étoiles" }, "⭐ " + MT.etat.etoiles)])]),
       el("div", { class: "mascotte-zone", onclick: function () { MT.audio.debloquer(); masc.firstChild.classList.add("parle"); MT.audio.dire("Bonjour " + p.prenom + " ! Touche le bouton vert pour jouer.", "fr"); } }, [masc, bulle]),
       el("button", { class: "btn btn-jouer", "aria-label": "On joue", onclick: function () { MT.audio.debloquer(); MT.parcours(); } }, [el("span", { class: "ico" }, "▶"), dejaCommence ? " On continue !" : " On joue !"]),
       el("div", { class: "grille-tuiles" }, tuiles),

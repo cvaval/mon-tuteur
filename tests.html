@@ -37,6 +37,7 @@
   <script src="js/svg.js"></script>
   <script src="js/generateurs.js"></script>
   <script src="js/moteur.js"></script>
+  <script src="js/minuteur.js"></script>
   <script src="js/voix.js"></script>
   <script src="js/hymne.js"></script>
   <script src="js/lecons.js"></script>
@@ -386,6 +387,56 @@
     MT.vider(app3).appendChild(document.createTextNode("ECRAN-ACCUEIL"));
   }
 
+  /* ---------- 13. Minuteur visuel ---------- */
+  groupe("13. Minuteur visuel de l'enfant");
+  var MN = MT.minuteur, appM = document.getElementById("app");
+  var sauvProfil = JSON.stringify(MT.etat.profil.minuteur), sauvDuree = MT.etat.profil.dureeSeance;
+  MT.etat.profil.minuteur = { actif: true, mode: "seance", minutesActivite: 5, fin: "adulte", repos: 30 }; MT.etat.profil.dureeSeance = 20;
+  MN.nouvelleSeance();
+  test("Par défaut : actif, pour toute la séance, 20 min, disque plein", MN.actif() && MN.mode() === "seance" && MN.resteS() === 1200 && MN.fraction() === 1);
+  MT.vider(appM).appendChild(document.createTextNode("ACCUEIL")); MN.tic(300);
+  test("Le temps ne compte pas en dehors des activités", MN.resteS() === 1200);
+  var actM = { id: "test-minuteur", matiere: "maths", titre: "t", items: [] };
+  var qsM = [1, 2, 3].map(function (i) { return { id: "m" + i, type: "choix", consigne: "x", consigne_kr: "x", choix: [{ texte: "a" }, { texte: "b" }], reponse: 0 }; });
+  MT.lancerActivite(actM, { questions: qsM, onQuitter: function () {} });
+  var disque = appM.querySelector(".barre-haut .minuteur");
+  test("Le disque est dans la barre du haut, sans aucun chiffre", !!disque && !/[0-9]/.test(disque.textContent) && /Minuteur/.test(disque.getAttribute("aria-label")));
+  MN.tic(600);
+  test("Pendant l'exercice, le temps compte (moitié de 20 min → disque à moitié)", MN.resteS() === 600 && Math.abs(MN.fraction() - 0.5) < 0.001);
+  MN.tic(400);
+  test("Annonce douce une seule fois sous 20 %", MN.annonce() === "Il te reste un petit peu de temps." && MN.annonce() === "");
+  MN.tic(300);
+  test("Temps écoulé : la question en cours reste à l'écran (jamais coupée)", MN.seanceFinie() && appM.querySelectorAll(".choix").length === 2);
+  appM.querySelector('.choix[data-i="0"]').click(); appM.querySelector(".btn-valider").click();
+  setTimeout(function () { // après « Bravo » + 0,5 s : fin anticipée, bouton de pause
+    test("Après la réponse, l'activité se termine et propose la pause (1 question comptée)", /La pause/.test(appM.textContent) && /1 \/ 1/.test(appM.textContent));
+    MN.ecranPause();
+    test("Écran de pause : pas de bouton « Continuer » quand un adulte doit décider", /heure de la pause/.test(appM.textContent) && !/Continuer/.test(appM.textContent) && /adulte/.test(appM.textContent));
+    MN.ajouterMinutes(5);
+    test("Un adulte ajoute 5 min → le disque se remplit d'autant", MN.resteS() === 300 && !MN.seanceFinie());
+    MT.etat.minuteur.dernierA = Date.now() - 31 * 60000;
+    test("Après 30 min de repos, nouvelle séance automatique (temps plein)", MN.resteS() === 1200);
+    MT.etat.profil.minuteur.mode = "activite"; MT.etat.profil.minuteur.minutesActivite = 2;
+    MT.lancerActivite(actM, { questions: qsM, onQuitter: function () {} });
+    MN.tic(130);
+    test("Mode « chaque activité » : le temps de l'activité s'écoule, sans bloquer la séance", MN.ecoule() && !MN.seanceFinie());
+    MN.debuterActivite();
+    test("Mode « chaque activité » : une nouvelle activité repart avec le disque plein", MN.fraction() === 1);
+    MT._seance = (MT._seance || 0) + 1;
+    // Indice des exercices « dans l'ordre » : il doit rester affiché
+    MT.etat.profil.minuteur.actif = false;
+    var qo = { id: "o1", type: "ordre", consigne: "x", consigne_kr: "x", choix: [{ texte: "un" }, { texte: "deux" }, { texte: "trois" }], indice: "Commence par un." };
+    MT.lancerActivite({ id: "test-ordre", matiere: "maths", titre: "t", items: [] }, { questions: [qo], onQuitter: function () {} });
+    function cliquer(t) { Array.prototype.filter.call(appM.querySelectorAll(".choix-liste .choix"), function (b) { return b.textContent === t; })[0].click(); }
+    ["trois", "deux", "un"].forEach(cliquer); appM.querySelector(".btn-valider").click();
+    ["trois", "deux", "un"].forEach(cliquer); appM.querySelector(".btn-valider").click();
+    test("2e erreur dans « remets dans l'ordre » : l'indice (1er élément) reste affiché", appM.querySelector(".saisie").textContent.indexOf("un") === 0);
+    MT._seance = (MT._seance || 0) + 1;
+    MT.etat.profil.minuteur = JSON.parse(sauvProfil); MT.etat.profil.dureeSeance = sauvDuree;
+    MT.vider(appM).appendChild(document.createTextNode("ECRAN-ACCUEIL"));
+    fini2();
+  }, 900);
+
   /* ---------- 9. Module vocal (faux moteur) ---------- */
   groupe("9. Reconnaissance vocale (faux moteur de test)");
   var g = MT.voix.grammaire(["Haïti", "ayiti", "Trinité-et-Tobago", "haïti"]);
@@ -413,7 +464,10 @@
     }, 50);
   }, 50);
 
-  function fini() {
+  var restants = 2;
+  function fini2() { if (--restants === 0) finVraie(); }
+  function fini() { fini2(); }
+  function finVraie() {
     var res = document.getElementById("resume");
     res.textContent = (echecs ? "✘ " + echecs + " échec(s)" : "✔ Tout est bon") + " sur " + total + " tests.";
     res.style.background = echecs ? "#fde2e0" : "#d8f5e3";

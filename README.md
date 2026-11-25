@@ -84,6 +84,25 @@ Dans **Découverte**, deux activités utilisent une carte du monde qui ne montre
   - formes des pays : Natural Earth 1:50m, **domaine public** (via world-atlas 2.0.2) ;
   - noms français : i18n-iso-countries 7.11.0, **licence MIT**.
 
+## 2 quinquies. Le minuteur visuel ⏳
+
+Pendant les activités, un **disque coloré** se vide doucement en haut à droite. Il est aussi visible sur l'accueil. Il n'y a ni chiffres, ni tic-tac, ni sonnerie.
+- **Couleurs du disque :** vert quand il reste beaucoup de temps, jaune vers la moitié, orange à la fin.
+- **Quand l'enfant le touche,** la voix dit « Il te reste beaucoup de temps », « à peu près la moitié » ou « un petit peu de temps ».
+- **Un seul avertissement :** quand il reste environ 20 % du temps, la voix le dit une fois, entre deux questions.
+- **Jamais au milieu d'une question :** quand le temps est fini, l'enfant termine la question en cours, puis l'activité s'arrête avec ses étoiles. L'écran **« C'est l'heure de la pause ! 🌴 »** s'affiche ensuite.
+- **Le temps ne compte que pendant les activités,** pas sur l'accueil ni quand l'écran est éteint.
+
+**Réglages (🔒 Parent → Réglages → ⏳ Minuteur de l'enfant) :**
+- **Le temps compte :**
+  - **pour toute la séance** (par défaut, 20 minutes, de 5 à 60 minutes) ;
+  - ou **pour chaque activité** (de 2 à 10 minutes ; l'enfant peut ensuite relancer un jeu).
+- **Quand le temps est fini :**
+  - **un adulte décide de continuer** (par défaut) : les jeux attendent, avec le bouton « 🔒 Un adulte : encore du temps » (+ 5 min, + 10 min ou nouvelle séance) ;
+  - ou **pause proposée** : l'enfant peut continuer lui-même.
+- **Nouvelle séance automatique** après un repos de 15 min, 30 min (par défaut), 1 h ou 2 h, ou seulement le lendemain.
+- **Boutons de l'adulte :** + 5 min, + 10 min et « Nouvelle séance ». Un interrupteur éteint complètement le minuteur.
+
 ## 3. L'espace parent 🔒
 
 Sur l'accueil, touchez **🔒 Parent** puis répondez à la multiplication. Vous y trouvez :
@@ -185,7 +204,7 @@ Avec ce module, l'enfant peut **parler** à l'application : il dit le nom d'un p
 - **Simplicité :**
   - un seul geste : toucher = j'entends et je choisis, ✓ = je valide ;
   - des boutons qui ne bougent pas ;
-  - pas de chronomètre ;
+  - un **minuteur visuel** doux : un disque coloré qui se vide, sans chiffres ni sonnerie (voir section 2 quinquies) ;
   - une pause proposée après la durée choisie.
 - **Vie privée :** aucune publicité, aucun lien externe, aucune donnée envoyée.
 

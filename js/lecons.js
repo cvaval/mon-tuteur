@@ -170,6 +170,7 @@
   MT.ouvrirLecon = function (lecon, retour) {
     if (typeof lecon === "string") lecon = MT.LECONS.filter(function (l) { return l.id === lecon; })[0];
     if (!lecon) return;
+    if (MT.minuteur && MT.minuteur.seanceFinie()) { MT.minuteur.ecranPause(); return; }
     retour = retour || function () { MT.ouvrirMatiere(lecon.matiere); };
     var app = MT.$("#app");
     var i = 0, narration = "";
@@ -184,9 +185,10 @@
       var btnSuiv = el("button", { class: "btn btn-valider", "aria-label": "Étape suivante", disabled: true, onclick: function () { i++; rendre(); } }, "▶");
       if (i === 0) btnPrec.classList.add("cache");
       var ecran = el("section", { class: "ecran lecon exercice" }, [
-        el("div", { class: "barre-haut" }, [
+        el("div", { class: "barre-haut" + (MT.minuteur && MT.minuteur.actif() && MT.minuteur.mode() === "seance" ? " avec-minuteur" : "") }, [
           el("button", { class: "btn btn-rond", "aria-label": "Retour", onclick: function () { MT.audio.stop(); retour(); } }, "🏠"),
           points,
+          MT.minuteur ? MT.minuteur.noeud("ecran") : null,
           el("button", { class: "btn btn-rond btn-jaune", "aria-label": "Réécouter", onclick: function () { MT.audio.dire(narration, "fr"); } }, "🔊")
         ]),
         el("h2", { style: "text-align:center;margin:8px 0 0;font-size:22px" }, lecon.icone + " " + lecon.titre),

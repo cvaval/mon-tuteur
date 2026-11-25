@@ -121,6 +121,7 @@
     function enVie() { return vivant && MT._seance === maSeance; }
     function plusTard(fn, ms) { minuteries.push(setTimeout(function () { if (enVie()) fn(); }, ms)); }
     function arreter() { vivant = false; minuteries.forEach(clearTimeout); minuteries = []; clearTimeout(inactif); cacherMain(); MT._clavier = null; }
+    if (MT.minuteur) MT.minuteur.debuterActivite();
 
     function rendre() {
       cacherMain();
@@ -144,8 +145,9 @@
       var btnOk = el("button", { class: "btn btn-valider", "aria-label": "Valider" }, "✓");
       var bas = el("div", { class: "barre-bas" }, [btnEff, btnOk]);
 
+      var disque = MT.minuteur ? MT.minuteur.noeud("exercice") : null;
       MT.vider(app).appendChild(el("section", { class: "ecran exercice" }, [
-        el("div", { class: "barre-haut" }, [btnMaison, barre, btnEcoute]), consigne, zone, retour, bas
+        el("div", { class: "barre-haut" + (disque ? " avec-minuteur" : "") }, [btnMaison, barre, disque, btnEcoute]), consigne, zone, retour, bas
       ]));
 
       var ctrl = (TYPES[q.type] || TYPES.choix)(q, zone, {
@@ -215,8 +217,8 @@
           retour.className = "retour info";
           retour.textContent = "💡 " + (q.indice || "Regarde bien, je t'aide.");
           MT.audio.dire(q.indice || "Regarde bien, je t'aide.", "fr");
-          ctrl.indice && ctrl.indice();
           ctrl.apresErreur && ctrl.apresErreur(2);
+          ctrl.indice && ctrl.indice();
         } else {
           echec();
         }
@@ -239,8 +241,12 @@
         MT.audio.dire(expl, "fr").then(function () { plusTard(suivante, 1500); });
       }
 
-      // Consigne dite automatiquement + démonstration la 1re fois
-      plusTard(direConsigne, 250);
+      // Consigne dite automatiquement (précédée, une seule fois, d'un mot doux du minuteur) + démonstration la 1re fois
+      plusTard(function () {
+        var mot = MT.minuteur ? MT.minuteur.annonce() : "";
+        if (!mot) { direConsigne(); return; }
+        MT.audio.dire(mot, "fr").then(function () { if (enVie() && !termine) direConsigne(); });
+      }, 250);
       var typeDemo = q.type || "choix";
       if (!MT.etat.demos[typeDemo] && ctrl.cibles) {
         MT.etat.demos[typeDemo] = true; MT.sauver();
@@ -251,7 +257,8 @@
 
     function suivante() {
       idx++;
-      if (idx >= questions.length) fin(); else rendre();
+      // quand le temps est écoulé, on s'arrête ENTRE deux questions, jamais au milieu d'une
+      if (idx >= questions.length || (MT.minuteur && MT.minuteur.ecoule())) fin(); else rendre();
     }
 
     function quitter() {
@@ -265,16 +272,24 @@
     function fin() {
       if (!enVie()) return;
       arreter();
-      if (opts.surFin) opts.surFin();
-      var pct = Math.round(100 * nbJuste1 / questions.length);
-      var evol = act.sansNiveau ? {} : MT.finSeance(act.id, pct);
+      var fait = Math.max(1, idx), complet = idx >= questions.length;   // nombre de questions réellement faites
+      var tempsFini = !complet;
+      var pauseSeance = MT.minuteur && MT.minuteur.seanceFinie();
+      // séance arrêtée par le minuteur au milieu d'une activité : on la reprendra au prochain parcours
+      if (opts.surFin && (complet || !pauseSeance)) opts.surFin();
+      var pct = Math.round(100 * nbJuste1 / fait);
+      // le niveau ne change pas sur trop peu de questions
+      var evol = act.sansNiveau || (!complet && fait < 4) ? {} : MT.finSeance(act.id, pct);
       var nouveaux = MT.verifierAutocollants ? MT.verifierAutocollants() : [];
       MT.sauver();
       if (opts.onFinBrute) { opts.onFinBrute({ pct: pct, justes: nbJustes }); return; }
       var msg = pct >= 80 ? ["Formidable !", "Tu as tout compris !"] : pct >= 50 ? ["Bravo !", "Tu progresses bien !"] : ["Bien essayé !", "On continue ensemble, tu vas y arriver !"];
+      if (tempsFini || pauseSeance) msg = [msg[0], "Le temps est fini. " + msg[1]];
       MT.confettis(); MT.audio.sonFete();
       var boutons = el("div", { class: "boutons" });
-      if (opts.parcours) {
+      if (pauseSeance) {
+        boutons.appendChild(el("button", { class: "btn btn-jouer", "aria-label": "La pause", onclick: function () { MT.minuteur.ecranPause(); } }, [el("span", { class: "ico" }, "🌴"), " La pause"]));
+      } else if (opts.parcours) {
         boutons.appendChild(el("button", { class: "btn btn-jouer", "aria-label": "Activité suivante", onclick: function () { opts.onFin && opts.onFin(); } }, [el("span", { class: "ico" }, "▶"), " Suite"]));
       } else {
         boutons.appendChild(el("button", { class: "btn btn-principal", onclick: function () { MT.lancerActivite(act, opts); } }, "🔁 Encore"));
@@ -286,7 +301,8 @@
       MT.vider(app).appendChild(el("section", { class: "ecran fin" }, [
         el("div", { class: "gros" }, pct >= 80 ? "🏆" : pct >= 50 ? "🌟" : "💪"),
         el("h2", {}, msg[0]),
-        el("p", { class: "score" }, nbJustes + " / " + questions.length + "   •   +" + etoilesGagnees + " ⭐"),
+        el("p", { class: "score" }, nbJustes + " / " + fait + "   •   +" + etoilesGagnees + " ⭐"),
+        tempsFini || pauseSeance ? el("p", { class: "score" }, "⏳ Le temps est fini.") : null,
         evol.monte ? el("p", { class: "score" }, "🌿 Tu passes au niveau suivant !") : null,
         nouveaux.length ? el("p", { class: "score" }, "🎁 Nouvel autocollant : " + nouveaux.map(function (a) { return a.emoji; }).join(" ")) : null,
         boutons

@@ -54,15 +54,38 @@
     var langue = el("select", {}, [el("option", { value: "fr_ecrit" }, "Français écrit aussi (par défaut)"), el("option", { value: "officiel" }, "Créole écrit + français oral (programme officiel)")]);
     langue.value = p.langueLecture;
     langue.addEventListener("change", sauverEt(function () { p.langueLecture = langue.value; p.options.francais_ecrit = langue.value === "fr_ecrit"; }));
-    var duree = el("select", {}, [10, 15, 20, 25, 30].map(function (m) { return el("option", { value: String(m) }, m + " minutes"); }));
+    var duree = el("select", {}, [5, 10, 15, 20, 25, 30, 45, 60].map(function (m) { return el("option", { value: String(m) }, m + " minutes"); }));
     duree.value = String(p.dureeSeance);
-    duree.addEventListener("change", sauverEt(function () { p.dureeSeance = +duree.value; }));
+    duree.addEventListener("change", sauverEt(function () { p.dureeSeance = +duree.value; MT.ecranParent("reglages"); }));
     var o = p.options;
     z.appendChild(el("section", {}, [el("h3", {}, "L'enfant"),
       el("label", {}, ["Prénom : ", prenom]),
       el("label", {}, ["Langue de lecture : ", langue]),
-      caseOption("Consignes en créole d'abord", p, "creoleDabord"),
-      el("label", {}, ["Durée d'une séance avant la pause : ", duree])
+      caseOption("Consignes en créole d'abord", p, "creoleDabord")
+    ]));
+    // ---- Minuteur visuel ----
+    var mn = p.minuteur, M = MT.minuteur;
+    function choix(options, valeur, quand) {
+      var s = el("select", {}, options.map(function (o) { return el("option", { value: String(o[0]) }, o[1]); }));
+      s.value = String(valeur);
+      s.addEventListener("change", sauverEt(function () { quand(s.value); MT.ecranParent("reglages"); }));
+      return s;
+    }
+    var etat = M && M.actif() ? (M.mode() === "seance" ? (M.seanceFinie() ? "Le temps de la séance est fini." : "Il reste environ " + Math.ceil(M.resteS() / 60) + " min dans cette séance.") : "Chaque activité a " + mn.minutesActivite + " min.") : "Le minuteur est éteint.";
+    z.appendChild(el("section", {}, [el("h3", {}, "⏳ Minuteur de l'enfant"),
+      el("p", { class: "note" }, "Un disque coloré se vide doucement pendant les activités, sans chiffres ni sonnerie. La question en cours n'est jamais coupée : l'arrêt se fait entre deux questions."),
+      caseOption("Afficher le minuteur et limiter le temps", mn, "actif", function () { MT.ecranParent("reglages"); }),
+      el("label", {}, ["Le temps compte : ", choix([["seance", "pour toute la séance"], ["activite", "pour chaque activité"]], mn.mode, function (v) { mn.mode = v; })]),
+      mn.mode === "seance" ? el("label", {}, ["Temps accordé par séance : ", duree]) :
+        el("label", {}, ["Temps par activité : ", choix([[2, "2 minutes"], [3, "3 minutes"], [5, "5 minutes"], [8, "8 minutes"], [10, "10 minutes"]], mn.minutesActivite, function (v) { mn.minutesActivite = +v; })]),
+      mn.mode === "seance" ? el("label", {}, ["Quand le temps est fini : ", choix([["adulte", "pause : un adulte décide de continuer"], ["proposer", "pause proposée : l'enfant peut continuer"]], mn.fin, function (v) { mn.fin = v; })]) : null,
+      mn.mode === "seance" ? el("label", {}, ["Nouvelle séance automatique après un repos de : ", choix([[15, "15 minutes"], [30, "30 minutes"], [60, "1 heure"], [120, "2 heures"], [0, "seulement le lendemain"]], mn.repos, function (v) { mn.repos = +v; })]) : null,
+      el("p", {}, [el("b", {}, etat)]),
+      mn.actif && mn.mode === "seance" ? el("div", { style: "display:flex;gap:10px;flex-wrap:wrap" }, [
+        el("button", { class: "btn", onclick: function () { M.ajouterMinutes(5); MT.ecranParent("reglages"); } }, "+ 5 min"),
+        el("button", { class: "btn", onclick: function () { M.ajouterMinutes(10); MT.ecranParent("reglages"); } }, "+ 10 min"),
+        el("button", { class: "btn btn-principal", onclick: function () { M.nouvelleSeance(); MT.ecranParent("reglages"); } }, "Nouvelle séance (temps plein)")
+      ]) : null
     ]));
     z.appendChild(el("section", {}, [el("h3", {}, "Matières en plus du programme officiel"),
       el("p", { class: "note" }, "Les activités du programme officiel 1AF (MENFP) sont toujours actives."),

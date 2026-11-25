@@ -149,9 +149,10 @@
       } }, b[1]);
     });
     MT.vider(app).appendChild(el("section", { class: "ecran ecran-carte" }, [
-      el("div", { class: "barre-haut" }, [
+      el("div", { class: "barre-haut" + (MT.minuteur && MT.minuteur.actif() && MT.minuteur.mode() === "seance" ? " avec-minuteur" : "") }, [
         el("button", { class: "btn btn-rond", "aria-label": "Retour", onclick: function () { MT.audio.stop(); (retour || MT.accueil)(); } }, "🏠"),
         el("h2", { class: "titre-carte" }, "🌍 La carte du monde"),
+        MT.minuteur ? MT.minuteur.noeud("ecran") : null,
         el("span", {})
       ]),
       el("div", { class: "zoom-barre", role: "group", "aria-label": "Zoom" }, boutons),

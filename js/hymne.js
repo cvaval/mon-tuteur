@@ -79,8 +79,8 @@
       var onglets = cs.length > 1 ? el("div", { class: "onglets" }, cs.map(function (x, k) {
         return el("button", { class: "btn" + (k === numero ? " actif" : ""), onclick: function () { numero = k; rendre(); } }, "Couplet " + x.n);
       })) : null;
-      MT.vider(app).appendChild(el("section", { class: "ecran" }, [
-        el("div", { class: "entete" }, [btnMaison, el("h2", {}, "🎶 Notre hymne"), el("div", { class: "drapeau-flotte", html: MT.svg.drapeau("haiti"), style: "margin-left:auto;width:90px" })]),
+      MT.vider(app).appendChild(el("section", { class: "ecran ecran-hymne" }, [
+        el("div", { class: "entete" }, [btnMaison, el("h2", {}, "🎶 Notre hymne"), el("div", { class: "drapeau-flotte", html: MT.svg.drapeau("haiti"), style: "margin-left:auto;width:90px" }), MT.minuteur ? MT.minuteur.noeud("ecran") : null]),
         el("p", { class: "consigne" }, [el("span", { class: "fr", style: "font-size:22px" }, H().titre), el("div", { class: "kr", lang: "ht" }, "Touche yon vè pou tande l. Touche mo ki souliye yo pou konprann yo.")]),
         onglets,
         el("div", { class: "boutons", style: "display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:12px" }, [

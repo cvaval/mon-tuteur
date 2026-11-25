@@ -95,6 +95,16 @@ button { font-family: inherit; color: inherit; }
 
 /* ---------- Exercice ---------- */
 .barre-haut { display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; gap: 12px; }
+.barre-haut.avec-minuteur { grid-template-columns: 72px 1fr 64px 72px; }
+
+/* ---------- Minuteur visuel (disque qui se vide) ---------- */
+.minuteur { width: 64px; height: 64px; padding: 0; border: none; background: none; cursor: pointer; border-radius: 50%; }
+.minuteur svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 0 rgba(0,0,0,.12)); }
+.minuteur-part { transition: stroke-dasharray 1s linear, stroke .6s; }
+.minuteur:focus-visible { outline: 4px solid var(--bleu); outline-offset: 3px; }
+.minuteur-accueil { width: 58px; height: 58px; }
+.accueil-droite { display: flex; align-items: center; gap: 12px; }
+.entete .minuteur, .ecran-carte .minuteur { justify-self: end; }
 .progression { height: 22px; background: #eee4ff; border-radius: 999px; overflow: hidden; }
 .progression > div { height: 100%; background: linear-gradient(90deg, var(--jaune), var(--vert)); border-radius: 999px; transition: width .4s; }
 .consigne { text-align: center; margin: 14px 0 6px; }
@@ -231,6 +241,7 @@ button.empl.vide:active { transform: scale(.94); }
 
 /* ---------- Carte du monde ---------- */
 .ecran-carte .barre-haut { grid-template-columns: 72px 1fr 72px; }
+.ecran-carte .barre-haut.avec-minuteur { grid-template-columns: 72px 1fr 64px 72px; }
 .titre-carte { margin: 0; text-align: center; font-size: 26px; }
 .zoom-barre { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
 .zoom-btn { font-size: 19px; min-height: 56px; padding: 8px 16px; }
@@ -340,6 +351,8 @@ button.empl.vide:active { transform: scale(.94); }
 @media (max-height: 500px) and (orientation: landscape) {
   .ecran { padding: 6px 12px; }
   .barre-haut { grid-template-columns: 52px 1fr 52px; }
+  .barre-haut.avec-minuteur, .ecran-carte .barre-haut.avec-minuteur { grid-template-columns: 52px 1fr 48px 52px; }
+  .minuteur { width: 48px; height: 48px; }
   .barre-haut .btn-rond { width: 52px; height: 52px; font-size: 26px; }
   .consigne { margin: 2px 0; }
   .consigne .fr { font-size: 20px; } .consigne .kr { font-size: 13px; margin-top: 0; }
