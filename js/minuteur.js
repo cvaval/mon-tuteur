@@ -29,13 +29,17 @@
   /* Après un vrai repos (réglage parent) ou un nouveau jour, une nouvelle séance commence toute seule */
   function rafraichir() {
     var e = E(), repos = P().repos; // minutes ; 0 = jusqu'à demain
-    var reposFait = repos > 0 && e.dernierA > 0 && Math.abs(Date.now() - e.dernierA) >= repos * 60000;
-    if (e.jour !== jour() || reposFait) {
-      if (e.utiliseS || e.bonusS || e.jour !== jour()) { e.jour = jour(); e.utiliseS = 0; e.bonusS = 0; e.dernierA = 0; annonceFaite = false; pauseMontree = false; }
+    // seulement vers l'avant : reculer l'heure de l'iPad ne redonne pas de temps
+    var nouveauJour = !e.jour || jour() > e.jour;
+    var reposFait = repos > 0 && e.dernierA > 0 && Date.now() - e.dernierA >= repos * 60000;
+    if (nouveauJour || reposFait) {
+      e.jour = jour(); e.utiliseS = 0; e.bonusS = 0; e.dernierA = 0;
+      annonceFaite = false; annonceEnAttente = false; pauseMontree = false;
     }
   }
   function utiliseS() { if (M.mode() === "activite") return activiteS; rafraichir(); return E().utiliseS; }
 
+  M.totalS = function () { return totalS(); };
   M.resteS = function () { var u = utiliseS(); return Math.max(0, totalS() - u); }; // utiliseS() d'abord : il peut lancer une nouvelle séance
   M.fraction = function () { var t = totalS(); return t > 0 ? Math.max(0, Math.min(1, M.resteS() / t)) : 0; };
   /* Le temps de l'activité (ou de la séance) est-il écoulé ? */
@@ -55,15 +59,15 @@
   };
   M.debuterActivite = function () {
     activiteS = 0;
-    if (M.actif() && M.mode() === "activite") { annonceFaite = false; annonceEnAttente = false; }
+    if (M.actif() && M.mode() === "activite") { annonceFaite = false; annonceEnAttente = false; pauseMontree = false; }
     peindre();
   };
 
   /* ---------- Le temps ne compte que dans une activité visible ---------- */
   function ecranActif() {
-    if (document.hidden) return null;
+    if (document.hidden || document.querySelector(".modale-fond")) return null; // « Tu veux t'arrêter ? » ouvert : pause
     var app = MT.$("#app");
-    return app ? app.querySelector(".exercice, .ecran-carte, .ecran-hymne") : null;
+    return app ? app.querySelector(".exercice, .ecran-carte, .ecran-hymne, .ecran-temps-jeu") : null;
   }
   M.tic = function (secondes) { // secondes : utile aux tests
     var maintenant = Date.now();
@@ -78,12 +82,17 @@
         depuisSauvegarde += dt;
         if (depuisSauvegarde >= 10) { depuisSauvegarde = 0; MT.sauver(); }
       }
-      if (ecran.classList.contains("exercice") && !ecran.classList.contains("lecon")) activiteS += dt;
+      if (!ecran.classList.contains("lecon") && !ecran.classList.contains("ecran-temps-jeu")) activiteS += dt;
       if (!annonceFaite && M.fraction() > 0 && M.fraction() <= 0.2) { annonceFaite = true; annonceEnAttente = true; }
       // carte et hymne n'ont pas de « question suivante » : on propose la pause dès que le disque est vide
       if (M.seanceFinie() && !pauseMontree && !ecran.classList.contains("exercice")) {
         pauseMontree = true;
         MT.modale("C'est l'heure de la pause ! 🌴", [{ texte: "👍 D'accord", classe: "btn-principal", action: M.ecranPause }]);
+      } else if (M.mode() === "activite" && M.ecoule() && !pauseMontree && !ecran.classList.contains("exercice")) {
+        pauseMontree = true; // carte ou hymne en mode « chaque activité »
+        MT.audio.arreterFichier();
+        MT.modale("Le temps de cette activité est fini ! ⏳", [{ texte: "👍 D'accord", classe: "btn-principal", action: MT.accueil }]);
+        MT.audio.dire("Le temps de cette activité est fini.", "fr");
       }
     }
     peindre();
@@ -100,12 +109,12 @@
     var f = M.fraction();
     return f <= 0 ? "Le temps est fini." : f <= 0.2 ? "Il te reste un petit peu de temps." : f <= 0.55 ? "Il te reste à peu près la moitié du temps." : "Il te reste beaucoup de temps.";
   }
-  function couleur(f) { return f <= 0.2 ? "#f08c00" : f <= 0.5 ? "#f2b705" : "#157f44"; }
+  function couleur(f) { return f <= 0.2 ? "#d9480f" : f <= 0.5 ? "#b07800" : "#157f44"; } // contraste ≥ 3:1 sur blanc
 
   /* Renvoie le disque (ou null s'il est désactivé). ou : "exercice" | "ecran" | "accueil" */
   M.noeud = function (ou) {
     if (!M.actif()) return null;
-    if (M.mode() === "activite" && ou !== "exercice") return null;
+    if (M.mode() === "activite" && (ou === "accueil" || ou === "lecon")) return null; // pas de temps propre à afficher
     var svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("aria-hidden", "true");
     function cercle(attrs) { var c = document.createElementNS(NS, "circle"); Object.keys(attrs).forEach(function (k) { c.setAttribute(k, attrs[k]); }); svg.appendChild(c); return c; }
@@ -114,7 +123,11 @@
     var part = cercle({ cx: 50, cy: 50, r: 20.5, fill: "none", "stroke-width": 41, transform: "rotate(-90 50 50) scale(1 -1) translate(0 -100)", "class": "minuteur-part" });
     part.setAttribute("data-c", String(2 * Math.PI * 20.5));
     cercle({ cx: 50, cy: 50, r: 6, fill: "#4b2a9c" });
-    var b = el("button", { class: "minuteur minuteur-" + ou, type: "button", onclick: function () { MT.audio.debloquer(); MT.audio.sonToucher(); MT.audio.dire(phrase(), "fr"); } });
+    // à l'accueil, toucher le disque ouvre le grand minuteur ; pendant un exercice, la voix dit le temps qui reste
+    var b = el("button", { class: "minuteur minuteur-" + ou, type: "button", onclick: function () {
+      MT.audio.debloquer(); MT.audio.sonToucher();
+      if (ou === "accueil" && MT.ecranTemps) MT.ecranTemps("jeu"); else MT.audio.dire(phrase(), "fr");
+    } });
     b.appendChild(svg);
     peindreUn(b);
     return b;
@@ -131,7 +144,7 @@
 
   /* ---------- Écran de pause ---------- */
   M.ecranPause = function () {
-    MT.audio.stop();
+    MT.audio.stop(); MT.audio.arreterFichier();
     Array.prototype.forEach.call(document.querySelectorAll(".main-demo, .modale-fond"), function (n) { n.remove(); });
     var attendre = P().fin !== "proposer";
     var boutons = el("div", { class: "boutons" }, [

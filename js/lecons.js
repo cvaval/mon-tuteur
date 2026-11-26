@@ -176,6 +176,7 @@
     var i = 0, narration = "";
 
     function rendre() {
+      if (MT.minuteur && MT.minuteur.seanceFinie()) { MT.minuteur.ecranPause(); return; }
       MT.audio.stop();
       var total = lecon.etapes.length + 1; // + écran final
       var points = el("div", { class: "points-etapes", "aria-label": "Étape " + (i + 1) + " sur " + total });
@@ -188,7 +189,7 @@
         el("div", { class: "barre-haut" + (MT.minuteur && MT.minuteur.actif() && MT.minuteur.mode() === "seance" ? " avec-minuteur" : "") }, [
           el("button", { class: "btn btn-rond", "aria-label": "Retour", onclick: function () { MT.audio.stop(); retour(); } }, "🏠"),
           points,
-          MT.minuteur ? MT.minuteur.noeud("ecran") : null,
+          MT.minuteur ? MT.minuteur.noeud("lecon") : null,
           el("button", { class: "btn btn-rond btn-jaune", "aria-label": "Réécouter", onclick: function () { MT.audio.dire(narration, "fr"); } }, "🔊")
         ]),
         el("h2", { style: "text-align:center;margin:8px 0 0;font-size:22px" }, lecon.icone + " " + lecon.titre),

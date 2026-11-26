@@ -38,6 +38,7 @@
   <script src="js/generateurs.js"></script>
   <script src="js/moteur.js"></script>
   <script src="js/minuteur.js"></script>
+  <script src="js/temps.js"></script>
   <script src="js/voix.js"></script>
   <script src="js/hymne.js"></script>
   <script src="js/lecons.js"></script>
@@ -419,7 +420,7 @@
     MT.etat.profil.minuteur.mode = "activite"; MT.etat.profil.minuteur.minutesActivite = 2;
     MT.lancerActivite(actM, { questions: qsM, onQuitter: function () {} });
     MN.tic(130);
-    test("Mode « chaque activité » : le temps de l'activité s'écoule, sans bloquer la séance", MN.ecoule() && !MN.seanceFinie());
+    test("Mode « chaque activité » : le temps de l'activité s'écoule, et le disque n'apparaît pas sur l'accueil", MN.ecoule() && MN.noeud("accueil") === null);
     MN.debuterActivite();
     test("Mode « chaque activité » : une nouvelle activité repart avec le disque plein", MN.fraction() === 1);
     MT._seance = (MT._seance || 0) + 1;
@@ -432,9 +433,66 @@
     ["trois", "deux", "un"].forEach(cliquer); appM.querySelector(".btn-valider").click();
     test("2e erreur dans « remets dans l'ordre » : l'indice (1er élément) reste affiché", appM.querySelector(".saisie").textContent.indexOf("un") === 0);
     MT._seance = (MT._seance || 0) + 1;
-    MT.etat.profil.minuteur = JSON.parse(sauvProfil); MT.etat.profil.dureeSeance = sauvDuree;
-    MT.vider(appM).appendChild(document.createTextNode("ECRAN-ACCUEIL"));
-    fini2();
+    // ---- Corrections de l'audit ----
+    MT.etat.profil.minuteur = { actif: true, mode: "seance", minutesActivite: 5, fin: "adulte", repos: 30, voixDecompte: true };
+    MN.nouvelleSeance(); MT.lancerActivite(actM, { questions: qsM, onQuitter: function () {} }); MN.tic(1300); MT._seance++;
+    MT.ouvrirLecon("lecon-trou", function () {});
+    test("Temps fini : une leçon ne s'ouvre plus, c'est la pause", /heure de la pause/.test(appM.textContent));
+    var demain = MT.dateVersIso(MT.ajouterJours(MT.aujourdhui(), 1));
+    MN.nouvelleSeance(); MT.lancerActivite(actM, { questions: qsM, onQuitter: function () {} }); MN.tic(300); MT._seance++;
+    MT.etat.minuteur.jour = demain; // comme si l'enfant avait avancé puis reculé l'heure de l'iPad
+    test("Reculer l'heure de l'iPad ne redonne pas de temps", MN.resteS() === 900);
+    MT.etat.minuteur.jour = MT.dateVersIso(MT.aujourdhui());
+    MN.nouvelleSeance(); MT.lancerActivite(actM, { questions: qsM, onQuitter: function () {} });
+    MT.modale("Tu veux t'arrêter ?", [{ texte: "↩" }]); MN.tic(120);
+    test("Le temps ne compte pas pendant la fenêtre « Tu veux t'arrêter ? »", MN.resteS() === 1200);
+    Array.prototype.forEach.call(document.querySelectorAll(".modale-fond"), function (n) { n.remove(); }); MT._seance++;
+    var jeuOu = MT_DATA.activites.filter(function (a) { return a.id === "geo-ou-est"; })[0].generer(3, 30).map(function (q) { return q.consigne; });
+    test("« Où est la France ? », « Où sont les États-Unis ? » (articles corrects)", jeuOu.indexOf("Où est la France ? Touche ce pays.") >= 0 && jeuOu.indexOf("Où sont les États-Unis ? Touche ce pays.") >= 0 && !jeuOu.some(function (c) { return /Où est (France|Canada|Bahamas|États)/.test(c); }));
+    // Toucher réel sur la carte (au centre de chaque pays, l'élément touché doit être CE pays)
+    var visible = document.createElement("div"); var largeurVisible = Math.min(900, window.innerWidth);
+    visible.style.cssText = "position:fixed;left:0;top:0;width:" + largeurVisible + "px;opacity:0.01;z-index:9999";
+    document.body.appendChild(visible);
+    var errToucher = [];
+    ["monde", "caraibe", "ameriques"].forEach(function (vue) {
+      var touchePays = null;
+      MT.vider(visible); var cm = MT.creerCarte(visible, { vue: vue, surToucher: function (p) { touchePays = p.a2; } });
+      var ctm = cm.svg.querySelector("g").getScreenCTM();
+      ["DO", "HT", "CU", "FR", "JM", "US", "BR", "TT", "DM"].forEach(function (a2) {
+        var p = MT.paysParCode(a2), pt = cm.svg.createSVGPoint(); pt.x = p.cx; pt.y = p.cy;
+        var s2 = pt.matrixTransform(ctm);
+        if (s2.x < 0 || s2.y < 0 || s2.x >= largeurVisible || s2.y >= window.innerHeight) return; // hors de la vue
+        var e = document.elementFromPoint(s2.x, s2.y);
+        touchePays = null;
+        if (e) e.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: s2.x, clientY: s2.y }));
+        if (touchePays !== a2) errToucher.push(vue + " : centre de " + p.fr + " → " + touchePays);
+      });
+    });
+    document.body.removeChild(visible);
+    erreursListe("Toucher le centre d'un pays sélectionne bien ce pays (vues Monde, Caraïbe, Amériques)", errToucher);
+    MN.nouvelleSeance();
+    // ---- Onglet « Mon temps » ----
+    test("Gros chiffres : 245 s → « 4:05 », 59 s → « 0:59 »", MT.formatTemps(245) === "4:05" && MT.formatTemps(59) === "0:59" && MT.formatTemps(0) === "0:00");
+    test("La voix dit : « Il te reste 4 minutes et 5 secondes. »", MT.phraseTemps(245) === "Il te reste 4 minutes et 5 secondes." && MT.phraseTemps(60) === "Il te reste 1 minute.");
+    test("Décompte parlé : chaque minute, à 30 s, puis 10, 9, 8…", MT.annonceDecompte(120, 300) === "Il te reste 2 minutes." && MT.annonceDecompte(30, 300) === "Il te reste 30 secondes." && MT.annonceDecompte(10, 300) === "10" && MT.annonceDecompte(1, 300) === "1" && MT.annonceDecompte(45, 300) === null && MT.annonceDecompte(300, 300) === null);
+    MT.etat.profil.minuteur = { actif: true, mode: "seance", minutesActivite: 5, fin: "adulte", repos: 30, voixDecompte: true }; MT.etat.profil.dureeSeance = 20;
+    MN.nouvelleSeance(); MT.ecranTemps("jeu");
+    test("« Mon temps de jeu » affiche le temps de la séance en gros chiffres", appM.querySelector(".temps-chiffres").textContent === "20:00");
+    MN.tic(65);
+    test("Le temps de jeu s'écoule aussi quand l'enfant regarde le grand minuteur", MN.resteS() === 1135);
+    MT.ecranTemps("libre");
+    Array.prototype.filter.call(appM.querySelectorAll(".temps-presets .btn"), function (b) { return b.textContent === "1 min"; })[0].click();
+    test("Minuteur libre : 1 min choisie → « 1:00 »", appM.querySelector(".temps-chiffres").textContent === "1:00");
+    var vraiNow = Date.now, t0 = vraiNow.call(Date);
+    appM.querySelector(".temps-actions .btn-principal").click();
+    Date.now = function () { return t0 + 61000; };
+    setTimeout(function () {
+      test("Minuteur libre : à la fin, « 0:00 » et « C'est fini ! »", appM.querySelector(".temps-chiffres").textContent === "0:00" && /fini/.test(appM.querySelector(".temps-etat").textContent) && /Démarrer/.test(appM.querySelector(".temps-actions .btn-principal").textContent));
+      Date.now = vraiNow;
+      MT.etat.profil.minuteur = JSON.parse(sauvProfil); MT.etat.profil.dureeSeance = sauvDuree;
+      MT.vider(appM).appendChild(document.createTextNode("ECRAN-ACCUEIL"));
+      fini2();
+    }, 400);
   }, 900);
 
   /* ---------- 9. Module vocal (faux moteur) ---------- */

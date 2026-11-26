@@ -8,6 +8,10 @@
   var PALETTE = ["#ff9f6b", "#8fb8ff", "#ffd25c", "#7fd6a2", "#d7a4f0", "#ff8fa3"];
 
   function C() { return MT_DATA.carte || null; }
+  var carteVisible = null; // la carte affichée (un seul écouteur de redimensionnement pour toute l'application)
+  window.addEventListener("resize", function () {
+    if (carteVisible && document.body.contains(carteVisible.svg)) carteVisible.poser(); else carteVisible = null;
+  });
   MT.paysParCode = function (a2) { var c = C(); return c ? c.pays.filter(function (p) { return p.a2 === a2; })[0] || null : null; };
 
   /* ---------- Drapeaux : image de « Mes drapeaux », sinon émoji, sinon rien ---------- */
@@ -59,6 +63,23 @@
     var g = document.createElementNS(NS, "g"); svg.appendChild(g);
     var noeuds = {}, cibles = [];
     var surl = opts.surligner || null;
+    // zones de toucher des petits pays : dessinées EN DESSOUS des pays, elles ne captent que les touchers sur la mer
+    // autour d'une petite île ; les plus petits pays sont dessinés en dernier (au-dessus des autres zones)
+    var petits = c.pays.filter(function (p) { return p.petit && !p.gris; });
+    petits.forEach(function (p) {
+      var cc = document.createElementNS(NS, "circle");
+      cc.setAttribute("class", "carte-cible"); cc.setAttribute("cx", p.cx); cc.setAttribute("cy", p.cy); cc.setAttribute("data-a2", p.a2);
+      // plusieurs zones peuvent se chevaucher (Caraïbe) : on choisit le petit pays dont le centre est le plus proche du doigt
+      cc.addEventListener("click", function (e) {
+        var m = g.getScreenCTM(), pt = svg.createSVGPoint(), meilleur = p, dMin = Infinity;
+        if (m && e.clientX !== undefined) {
+          pt.x = e.clientX; pt.y = e.clientY; pt = pt.matrixTransform(m.inverse());
+          petits.forEach(function (q) { var d = (q.cx - pt.x) * (q.cx - pt.x) + (q.cy - pt.y) * (q.cy - pt.y); if (d < dMin) { dMin = d; meilleur = q; } });
+        }
+        toucher(meilleur);
+      });
+      cibles.push(cc); g.appendChild(cc);
+    });
     c.pays.forEach(function (p) {
       var path = document.createElementNS(NS, "path");
       path.setAttribute("d", p.d);
@@ -69,14 +90,6 @@
       path.addEventListener("click", function () { toucher(p); });
       path.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toucher(p); } });
       noeuds[p.a2] = path; g.appendChild(path);
-    });
-    // zones de toucher pour les petits pays (au-dessus des formes), taille constante à l'écran
-    c.pays.forEach(function (p) {
-      if (!p.petit || p.gris) return;
-      var cc = document.createElementNS(NS, "circle");
-      cc.setAttribute("class", "carte-cible"); cc.setAttribute("cx", p.cx); cc.setAttribute("cy", p.cy);
-      cc.addEventListener("click", function () { toucher(p); });
-      cibles.push(cc); g.appendChild(cc);
     });
     var etoile = null;
     if (opts.ici) {
@@ -90,8 +103,8 @@
       vb = v.slice();
       svg.setAttribute("viewBox", v.join(" "));
       // taille constante à l'écran pour les zones de toucher et l'étoile
-      var px = svg.getBoundingClientRect().width || 600;
-      var unite = v[2] / px; // unités de carte par pixel écran
+      var r = svg.getBoundingClientRect(), largeur = r.width || 600, hauteur = r.height || 312;
+      var unite = Math.max(v[2] / largeur, v[3] / hauteur); // unités de carte par pixel écran (le viewBox est « contenu »)
       cibles.forEach(function (cc) { cc.setAttribute("r", 22 * unite); });
       if (etoile) { etoile.setAttribute("x", etoile.dataset.x); etoile.setAttribute("y", +etoile.dataset.y - 8 * unite); etoile.setAttribute("font-size", 20 * unite); }
       g.style.setProperty("--trait", (1.2 * unite).toFixed(3));
@@ -112,7 +125,7 @@
     function choisir(a2) {
       if (choisi) choisi.classList.remove("choisi");
       choisi = noeuds[a2] || null;
-      if (choisi) { choisi.classList.add("choisi"); choisi.parentNode.insertBefore(choisi, cibles[0] || etoile || null); }
+      if (choisi) { choisi.classList.add("choisi"); choisi.parentNode.insertBefore(choisi, etoile || null); }
     }
     function toucher(p) { MT.audio.sonToucher(); if (opts.surToucher) opts.surToucher(p, noeuds[p.a2]); }
     function clignoter(a2) {
@@ -121,8 +134,7 @@
     }
     // la vue se pose quand le SVG a une taille réelle
     requestAnimationFrame(function () { poserVue(vb); });
-    var surResize = function () { if (document.body.contains(svg)) poserVue(vb); else window.removeEventListener("resize", surResize); };
-    window.addEventListener("resize", surResize);
+    carteVisible = { svg: svg, poser: function () { poserVue(vb); } };
     poserVue(vb);
     return { svg: svg, allerA: allerA, choisir: choisir, clignoter: clignoter, noeud: function (a2) { return noeuds[a2]; } };
   };
@@ -149,7 +161,7 @@
       } }, b[1]);
     });
     MT.vider(app).appendChild(el("section", { class: "ecran ecran-carte" }, [
-      el("div", { class: "barre-haut" + (MT.minuteur && MT.minuteur.actif() && MT.minuteur.mode() === "seance" ? " avec-minuteur" : "") }, [
+      el("div", { class: "barre-haut" + (MT.minuteur && MT.minuteur.actif() ? " avec-minuteur" : "") }, [
         el("button", { class: "btn btn-rond", "aria-label": "Retour", onclick: function () { MT.audio.stop(); (retour || MT.accueil)(); } }, "🏠"),
         el("h2", { class: "titre-carte" }, "🌍 La carte du monde"),
         MT.minuteur ? MT.minuteur.noeud("ecran") : null,
@@ -213,6 +225,14 @@
   /* =================================================================
      Activités
      ================================================================= */
+  var AVEC_ARTICLE = {
+    HT: "Haïti", DO: "la République dominicaine", CU: "Cuba", JM: "la Jamaïque", BS: "les Bahamas", US: "les États-Unis",
+    CA: "le Canada", FR: "la France", MX: "le Mexique", BR: "le Brésil", VE: "le Venezuela", CO: "la Colombie", CL: "le Chili",
+    AR: "l'Argentine", DM: "la Dominique", TT: "Trinité-et-Tobago", PA: "le Panama", GY: "le Guyana", BJ: "le Bénin",
+    SN: "le Sénégal", GH: "le Ghana", NG: "le Nigeria", ZA: "l'Afrique du Sud", ES: "l'Espagne", IT: "l'Italie",
+    DE: "l'Allemagne", GB: "le Royaume-Uni", CN: "la Chine", JP: "le Japon", IN: "l'Inde"
+  };
+  MT.nomAvecArticle = function (a2, defaut) { return AVEC_ARTICLE[a2] || defaut || ""; };
   var AMERIQUES = ["HT", "DO", "CU", "JM", "BS", "US", "CA", "MX", "BR", "VE", "CO", "CL", "AR", "DM", "TT", "PA", "GY"];
   var CARAIBE = ["HT", "DO", "CU", "JM", "BS"];
   var TOUS = ["HT", "DO", "CU", "JM", "BS", "US", "CA", "FR", "MX", "BR", "VE", "CO", "CL", "AR", "DM", "TT", "PA", "GY", "BJ", "SN", "GH", "NG", "ZA", "ES", "IT", "DE", "GB", "CN", "JP", "IN"];
@@ -225,10 +245,10 @@
       var liste = niv === 1 ? CARAIBE : niv === 2 ? AMERIQUES : TOUS;
       var vue = niv === 1 ? "caraibe" : niv === 2 ? "ameriques" : "monde";
       return MT.prendre(liste, n).map(function (a2) {
-        var p = MT.paysParCode(a2);
+        var p = MT.paysParCode(a2), nom = MT.nomAvecArticle(a2, p.fr), pluriel = /^les /.test(nom);
         return { id: "ou-" + a2 + "-" + niv, type: "carte", reponse: a2, vue: vue, surligner: niv === 1 ? CARAIBE : null,
-          consigne: "Où est " + p.fr + " ? Touche ce pays.", consigne_kr: "Ki kote " + (nomKr(p) || p.fr) + " ye ? Touche peyi a.",
-          indice: "Regarde le pays qui clignote.", explication: "Voici " + p.fr + " sur la carte." };
+          consigne: (pluriel ? "Où sont " : "Où est ") + nom + " ? Touche ce pays.", consigne_kr: "Ki kote " + (nomKr(p) || p.fr) + " ye ? Touche peyi a.",
+          indice: "Regarde le pays qui clignote.", explication: "Voici " + nom + " sur la carte." };
       });
     } });
 })();

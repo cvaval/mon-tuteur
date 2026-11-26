@@ -24,7 +24,7 @@
         conges: [],                          // [{nom, debut:"AAAA-MM-JJ", fin:"AAAA-MM-JJ"}]
         periodeSemaines: 1,
         dureeSeance: 20,                     // minutes accordées par séance (minuteur visuel)
-        minuteur: { actif: true, mode: "seance", minutesActivite: 5, fin: "adulte", repos: 30 },
+        minuteur: { actif: true, mode: "seance", minutesActivite: 5, fin: "adulte", repos: 30, voixDecompte: true },
         sons: true,
         vitesseVoix: 0.7,                    // 0.55 très lente · 0.7 lente · 0.85 normale
         voixFr: "",                          // nom de la voix française choisie par le parent ("" = automatique)

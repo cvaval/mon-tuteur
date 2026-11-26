@@ -78,7 +78,7 @@ button { font-family: inherit; color: inherit; }
 .tuile:active { transform: scale(.96); }
 .tuile .ico { font-size: 46px; line-height: 1; }
 .tuile small { font-size: 14px; opacity: .9; font-weight: 700; }
-.bas-accueil { display: flex; justify-content: space-between; margin-top: 18px; gap: 12px; }
+.bas-accueil { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 18px; gap: 12px; }
 
 /* couleurs fixes par matière */
 .c-maths { background: #6b3fd4; } .c-lecture { background: #1f6fe0; } .c-mots { background: #c2410c; }
@@ -239,6 +239,26 @@ button.empl.vide:active { transform: scale(.94); }
   .bande .case-n { min-width: 36px; height: 54px; font-size: 20px; padding: 0; }
 }
 
+/* ---------- Onglet « Mon temps » : grand minuteur ---------- */
+.ecran-temps .barre-haut { grid-template-columns: 72px 1fr 72px; }
+.temps-onglets { justify-content: center; }
+.temps-cadran { --w: min(84vw, 52vh, 460px); position: relative; display: grid; place-items: center; width: var(--w); height: var(--w); aspect-ratio: 1; max-width: 100%; margin: 6px auto 0; padding: 0; border: none; background: none; cursor: pointer; border-radius: 50%; }
+.temps-cadran:focus-visible { outline: 4px solid var(--bleu); outline-offset: 4px; }
+.temps-anneau { position: absolute; inset: 0; width: 100%; height: 100%; }
+.temps-arc { transition: stroke-dasharray .25s linear, stroke .6s; }
+.temps-chiffres { position: relative; font-size: calc(var(--w) * 0.25); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+.temps-etat { text-align: center; font-size: 22px; font-weight: 800; color: var(--texte-doux); margin: 10px 0; min-height: 30px; }
+.temps-boutons { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.temps-presets { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.temps-presets .btn { font-size: 22px; min-width: 88px; box-shadow: none; border: 3px solid #d9d0f5; }
+.temps-presets .btn.actif { background: var(--violet); color: #fff; border-color: var(--violet); }
+.temps-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.temps-gros { font-size: 30px; min-height: 80px; padding: 10px 28px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .temps-cadran { --w: min(40vw, 58vh); }
+  .temps-gros { min-height: 56px; font-size: 22px; } .temps-etat { margin: 4px 0; font-size: 17px; }
+}
+
 /* ---------- Carte du monde ---------- */
 .ecran-carte .barre-haut { grid-template-columns: 72px 1fr 72px; }
 .ecran-carte .barre-haut.avec-minuteur { grid-template-columns: 72px 1fr 64px 72px; }
@@ -252,7 +272,7 @@ button.empl.vide:active { transform: scale(.94); }
 .carte-pays.pale { opacity: .35; }
 .carte-pays.choisi { stroke: #22213a; stroke-width: calc(var(--trait, 0.6) * 2.4); }
 .carte-pays:focus-visible { outline: none; stroke: var(--bleu); stroke-width: calc(var(--trait, 0.6) * 3); }
-.carte-pays.clignote { animation: clignoteCarte .5s ease 4; }
+.carte-pays.clignote { animation: clignoteCarte .5s ease 4; stroke: #22213a; stroke-width: calc(var(--trait, 0.6) * 3.5); }
 .carte-inactif { fill: #d9d6e4; stroke: #fff; stroke-width: var(--trait, 0.6); }
 .carte-cible { fill: transparent; cursor: pointer; }
 .carte-ici { pointer-events: none; }

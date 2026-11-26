@@ -27,6 +27,7 @@
     if (MT.minuteur && MT.minuteur.seanceFinie()) { MT.minuteur.ecranPause(); return; }
     if (act.ecran) {
       var retourEcran = opts.onFin || function () { MT.ouvrirMatiere(act.matiere); };
+      if (MT.minuteur) MT.minuteur.debuterActivite();
       if (act.ecran === "carte") MT.ecranCarte(retourEcran); else MT.ecranHymne(retourEcran);
       return;
     }
@@ -60,7 +61,7 @@
 
   /* ---------- Pause ---------- */
   MT.verifierPause = function () {
-    if (MT.minuteur && MT.minuteur.actif() && MT.minuteur.mode() === "seance") return; // le minuteur visuel s'en charge
+    if (MT.minuteur) return; // le minuteur visuel décide seul ; éteint par le parent = aucune limite
     if ((Date.now() - debutSeance) / 60000 >= MT.etat.profil.dureeSeance) {
       debutSeance = Date.now();
       setTimeout(function () {
@@ -129,6 +130,7 @@
       el("div", { class: "grille-tuiles" }, tuiles),
       el("div", { class: "bas-accueil" }, [
         el("button", { class: "btn btn-jaune", onclick: function () { MT.audio.debloquer(); MT.collection(); } }, "🎁 Ma collection"),
+        el("button", { class: "btn btn-violet", "aria-label": "Mon temps", onclick: function () { MT.audio.debloquer(); MT.ecranTemps(); } }, "⏳ Mon temps"),
         el("button", { class: "btn", "aria-label": "Espace parent", style: "font-size:18px", onclick: function () { MT.porteParent(function () { MT.ecranParent(); }); } }, "🔒 Parent")
       ])
     ]));

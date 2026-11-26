@@ -1,10 +1,10 @@
 /* Mon tuteur — service worker : met l'application en cache pour un usage hors ligne.
    Actif uniquement quand l'application est servie en http(s) (jamais en file://). */
-var VERSION = "mon-tuteur-v9";
+var VERSION = "mon-tuteur-v10";
 var FICHIERS = [
   "./", "index.html", "manifest.json", "img/icone.svg", "img/apple-touch-icon.png", "img/icone-192.png", "img/icone-512.png", "img/drapeau-haiti.png", "img/armoiries-haiti.png", "img/drapeau-republique-dominicaine.png", "css/styles.css",
   "js/outils.js", "js/stockage.js", "js/audio.js", "js/calendrier.js", "js/svg.js", "js/generateurs.js",
-  "js/moteur.js", "js/minuteur.js", "js/voix.js", "js/hymne.js", "js/lecons.js", "js/carte.js", "js/parent.js", "js/app.js",
+  "js/moteur.js", "js/minuteur.js", "js/temps.js", "js/voix.js", "js/hymne.js", "js/lecons.js", "js/carte.js", "js/parent.js", "js/app.js",
   "data/lexique.js", "data/epellation.js", "data/francais.js", "data/kreyol.js", "data/decouverte.js",
   "data/haiti.js", "data/hymne.js", "data/anglais.js", "data/drapeaux.js", "data/carte-monde.js"
 ];

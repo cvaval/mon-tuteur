@@ -93,6 +93,16 @@ Pendant les activités, un **disque coloré** se vide doucement en haut à droit
 - **Jamais au milieu d'une question :** quand le temps est fini, l'enfant termine la question en cours, puis l'activité s'arrête avec ses étoiles. L'écran **« C'est l'heure de la pause ! 🌴 »** s'affiche ensuite.
 - **Le temps ne compte que pendant les activités,** pas sur l'accueil ni quand l'écran est éteint.
 
+**L'onglet « ⏳ Mon temps »** (bouton sur l'accueil, ou toucher le petit disque de l'accueil) montre un **grand minuteur en gros chiffres** (ex. « 12:30 ») avec un anneau qui se vide :
+- **🎮 Mon temps de jeu :**
+  - le temps qui reste dans la séance accordée ; il continue de s'écouler pendant que l'enfant regarde l'écran ;
+  - le bouton **▶ Je joue** lance le parcours du jour.
+- **⏱️ Minuteur libre :** 1, 2, 3, 5, 10, 15 ou 20 minutes, avec ▶ Démarrer, ⏸ Pause et ↺ Recommencer. Il sert à apprendre à sentir le temps qui passe (ranger, lire, se brosser les dents…).
+- **La voix dit le temps qui reste :**
+  - à chaque minute (« Il te reste 3 minutes ») et à 30 secondes ;
+  - puis elle compte **10, 9, 8… jusqu'à zéro**.
+- **Toucher les chiffres** fait redire le temps exact. Le bouton 🔔 / 🔕 coupe ou remet la voix du décompte.
+
 **Réglages (🔒 Parent → Réglages → ⏳ Minuteur de l'enfant) :**
 - **Le temps compte :**
   - **pour toute la séance** (par défaut, 20 minutes, de 5 à 60 minutes) ;
